@@ -1,0 +1,27 @@
+# Sudoku
+
+An ad-free, client-side Sudoku game built with Next.js, React, TypeScript and Tailwind CSS. A new player starts on Easy. One puzzle, up to 100 undo steps, and display preferences are saved in local storage on the current device. Clearing site data clears the saved game.
+
+## Development
+
+Use Node 24 LTS or newer and npm. From this folder, run `npm ci` followed by `npm run dev`. Open [localhost:3000](http://localhost:3000).
+
+- `npm test` tests the generator, notes, hints, corrections, undo and completion.
+- `npm run typecheck` checks TypeScript.
+- `npm run build` exports the static site to `out/` and generates its offline service worker. No server runtime or API keys are needed for hosting.
+
+## Install on an iPhone
+
+Host the contents of `out/` at the root of a dedicated HTTPS origin. Serve `sw.js` as JavaScript with revalidation enabled. The service worker is only registered in production. For a local production check, run `python3 -m http.server 8080 --bind 127.0.0.1 --directory out` on a Mac and open [localhost:8080](http://localhost:8080).
+
+Open the HTTPS site in Safari on the iPhone. Choose Share, then Add to Home Screen. Enable Open as Web App if shown and tap Add. Open it from the Home Screen while online for the first launch. Once the cache is ready, close the game, switch to airplane mode and reopen it to check offline play.
+
+## Play
+
+Select a square and then a number. Notes toggles pencil marks. Hint fills the selected square or the next unfinished one. New game and the difficulty button both open the difficulty chooser. Only Start game replaces the current puzzle.
+
+With a keyboard, use the arrow keys, digits 1–9, N for notes, Backspace or Delete to erase, and Command-Z or Control-Z to undo.
+
+## Generator boundary
+
+`lib/sudoku.ts` defines the public types. `lib/generator.ts` is the only module importing `sudoku-gen`. It converts the package's strings into row-major number arrays, with zero for an empty cell. Replace the exported generator with another implementation of `SudokuGenerator` to change puzzle sources. The game rules in `lib/game.ts` have no React or package dependency.
