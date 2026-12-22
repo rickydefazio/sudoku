@@ -1,0 +1,82 @@
+import type { SudokuPuzzle } from "./sudoku";
+
+interface Position {
+  cells: number[];
+  notes: number[][];
+}
+
+export interface Game extends SudokuPuzzle, Position {
+  selected: number;
+  history: (Position & { selected: number })[];
+}
+
+export function createGame(puzzle: SudokuPuzzle): Game {
+  // Start on an open cell in the center box if possible.
+  const open = puzzle.puzzle.flatMap((digit, i) => (digit ? [] : [i]));
+  const distance = (i: number) => Math.abs((i % 9) - 4) + Math.abs(Math.floor(i / 9) - 4);
+  return {
+    ...puzzle,
+    cells: puzzle.puzzle,
+    notes: Array.from({ length: 81 }, () => []),
+    selected: open.sort((a, b) => distance(a) - distance(b))[0],
+    history: [],
+  };
+}
+
+export function related(a: number, b: number) {
+  const row = (i: number) => Math.floor(i / 9);
+  const box = (i: number) => Math.floor(i / 27) * 3 + Math.floor((i % 9) / 3);
+  return row(a) === row(b) || a % 9 === b % 9 || box(a) === box(b);
+}
+
+export function isComplete(game: Game) {
+  return game.cells.every((n, i) => n === game.solution[i]);
+}
+
+export function enter(game: Game, digit: number, pencil = false): Game {
+  const { cells, notes, selected, history, puzzle, solution } = game;
+  if (puzzle[selected] || isComplete(game)) return game;
+  const mark = pencil && digit !== 0;
+  if (mark && cells[selected]) return game;
+  if (!mark && cells[selected] === digit && !notes[selected].length) return game;
+
+  const nextCells = cells.slice();
+  const nextNotes = notes.slice();
+  if (mark) {
+    const current = notes[selected];
+    nextNotes[selected] = current.includes(digit)
+      ? current.filter((n) => n !== digit)
+      : [...current, digit].sort();
+  } else {
+    nextCells[selected] = digit;
+    nextNotes[selected] = [];
+    if (digit === solution[selected]) {
+      notes.forEach((marks, i) => {
+        if (i !== selected && related(i, selected) && marks.includes(digit)) {
+          nextNotes[i] = marks.filter((n) => n !== digit);
+        }
+      });
+    }
+  }
+
+  return {
+    ...game,
+    cells: nextCells,
+    notes: nextNotes,
+    history: [...history.slice(-99), { cells, notes, selected }],
+  };
+}
+
+export function undo(game: Game): Game {
+  const previous = game.history.at(-1);
+  return previous ? { ...game, ...previous, history: game.history.slice(0, -1) } : game;
+}
+
+export function hint(game: Game): Game {
+  const isOpen = (i: number) => game.cells[i] !== game.solution[i];
+  const selected = isOpen(game.selected)
+    ? game.selected
+    : game.cells.findIndex((_, i) => isOpen(i));
+  if (selected < 0) return game;
+  return enter({ ...game, selected }, game.solution[selected]);
+}

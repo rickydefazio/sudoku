@@ -1,0 +1,314 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  ChartNoAxesColumnIncreasing,
+  Check,
+  ChevronDown,
+  CircleHelp,
+  Clock3,
+  Eraser,
+  Lightbulb,
+  Pause,
+  Pencil,
+  Play,
+  Plus,
+  Settings,
+  Undo2,
+} from "lucide-react";
+import { enter, hint, undo } from "../lib/game";
+import { levels, type Difficulty } from "../lib/sudoku";
+import { Board } from "./board";
+import { Dialog } from "./dialog";
+import { useGame } from "./use-game";
+
+const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+const options = {
+  highlight: "Highlight related squares",
+  mistakes: "Show mistakes",
+  timer: "Show timer",
+};
+const titles = {
+  new: "New game",
+  pause: "Game paused",
+  help: "How to play",
+  settings: "Settings",
+};
+
+function time(seconds: number) {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return pad(Math.floor(seconds / 60)) + ":" + pad(seconds % 60);
+}
+
+export default function Sudoku() {
+  const [panel, setPanel] = useState<keyof typeof titles | null>(null);
+  const [level, setLevel] = useState<Difficulty>("easy");
+  const [pencil, setPencil] = useState(false);
+  const { game, setGame, start, complete, seconds, preferences, setPreferences, error, canSave } =
+    useGame(!!panel);
+
+  useEffect(() => {
+    if (panel || complete) return;
+    function handleKey(event: KeyboardEvent) {
+      const { key, ctrlKey, metaKey, altKey } = event;
+      if (altKey) return;
+      if (ctrlKey || metaKey) {
+        if (key.toLowerCase() !== "z") return;
+        event.preventDefault();
+        setGame((g) => g && undo(g));
+        return;
+      }
+      const arrows: Record<string, number> = {
+        ArrowLeft: -1,
+        ArrowRight: 1,
+        ArrowUp: -9,
+        ArrowDown: 9,
+      };
+      if (key in arrows && game) {
+        event.preventDefault();
+        const i = game.selected;
+        const next = i + arrows[key];
+        if (next < 0 || next > 80 || Math.abs((next % 9) - (i % 9)) > 1) return;
+        setGame({ ...game, selected: next });
+        document.querySelectorAll<HTMLButtonElement>(".cell")[next]?.focus();
+      } else if (/^[1-9]$/.test(key)) {
+        setGame((g) => g && enter(g, +key, pencil));
+      } else if (["0", "Backspace", "Delete"].includes(key)) {
+        event.preventDefault();
+        setGame((g) => g && enter(g, 0));
+      } else if (key.toLowerCase() === "n" && !event.repeat) {
+        setPencil((p) => !p);
+      }
+    }
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [panel, complete, pencil, game, setGame]);
+
+  function newGame() {
+    setLevel(game?.difficulty ?? "easy");
+    setPanel("new");
+  }
+
+  function begin() {
+    void start(level);
+    setPencil(false);
+    setPanel(null);
+  }
+
+  const close = () => setPanel(null);
+  const actions = [
+    {
+      label: "Undo",
+      Icon: Undo2,
+      act: () => game && setGame(undo(game)),
+      disabled: !game?.history.length,
+    },
+    { label: "Erase", Icon: Eraser, act: () => game && setGame(enter(game, 0)) },
+    { label: "Notes", Icon: Pencil, act: () => setPencil(!pencil), pressed: pencil },
+    { label: "Hint", Icon: Lightbulb, act: () => game && setGame(hint(game)) },
+  ];
+
+  return (
+    <main className="shell select-none">
+      <header className="flex items-center justify-between">
+        <h1 className="flex items-center gap-3 font-bold tracking-tight">
+          <span className="logo grid grid-cols-3" aria-hidden="true">
+            {digits.map((n) => (
+              <span key={n} />
+            ))}
+          </span>
+          Sudoku
+        </h1>
+        <div className="flex gap-2 sm:gap-3">
+          <button className="icon-button" aria-label="How to play" onClick={() => setPanel("help")}>
+            <CircleHelp />
+          </button>
+          <button
+            className="icon-button"
+            aria-label="Settings"
+            onClick={() => setPanel("settings")}
+          >
+            <Settings />
+          </button>
+        </div>
+      </header>
+
+      <div className="play-area">
+        <div className="status flex items-center justify-between">
+          <button
+            className="level flex items-center gap-2 capitalize"
+            onClick={newGame}
+            aria-haspopup="dialog"
+          >
+            <ChartNoAxesColumnIncreasing size={22} strokeWidth={3} className="text-blue" />
+            {game?.difficulty ?? "easy"} <ChevronDown size={18} strokeWidth={2.5} />
+          </button>
+          <div className="flex items-center gap-2.5">
+            {preferences.timer && (
+              <>
+                <Clock3 size={20} />
+                <span className="tabular-nums">{time(seconds)}</span>
+              </>
+            )}
+            {!complete && (
+              <button
+                aria-label="Pause"
+                className="pause grid place-items-center"
+                onClick={() => setPanel("pause")}
+              >
+                <Pause size={18} fill="currentColor" />
+              </button>
+            )}
+          </div>
+        </div>
+        <section className="puzzle relative" aria-label="Puzzle">
+          {game ? (
+            <Board
+              game={game}
+              {...preferences}
+              select={(selected) => setGame({ ...game, selected })}
+            />
+          ) : (
+            <div className="board grid place-items-center">
+              {error ? "Couldn’t load puzzle" : "Loading…"}
+            </div>
+          )}
+          {panel === "pause" && <div className="absolute inset-0 rounded-xl bg-white" />}
+        </section>
+
+        {complete ? (
+          <section className="win text-center" role="status">
+            <Check size={50} className="mx-auto mb-3 text-blue" />
+            <h2 className="text-3xl font-bold">Well done!</h2>
+            <p className="mt-2 mb-6">Puzzle solved{preferences.timer && " in " + time(seconds)}.</p>
+            <button className="primary" onClick={newGame}>
+              <Plus /> New game
+            </button>
+          </section>
+        ) : (
+          <section className="controls" aria-label="Game controls">
+            <div className="actions flex justify-between">
+              {actions.map(({ label, Icon, act, pressed, disabled }) => (
+                <button
+                  className="action flex flex-col items-center"
+                  key={label}
+                  onClick={act}
+                  aria-pressed={pressed}
+                  disabled={disabled || !game}
+                >
+                  <span className="round grid place-items-center">
+                    <Icon />
+                  </span>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="keypad grid">
+              {digits.map((n) => (
+                <button
+                  className="number"
+                  key={n}
+                  onClick={() => game && setGame(enter(game, n, pencil))}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+            <button className="primary" onClick={newGame}>
+              <Plus size={23} /> New game
+            </button>
+          </section>
+        )}
+      </div>
+      {game && !complete && game.cells.every(Boolean) && (
+        <p role="status" className="mt-3 rounded-lg bg-white p-3 text-center">
+          The board is full, but there’s a mistake. Use Hint to correct one square.
+        </p>
+      )}
+      {!canSave && <p role="alert">Progress can’t be saved on this device.</p>}
+      {error && (
+        <button className="primary mt-4" onClick={begin}>
+          Try loading again
+        </button>
+      )}
+      {panel && (
+        <Dialog title={titles[panel]} close={close}>
+          {panel === "new" && (
+            <>
+              <p>Choose a difficulty.</p>
+              <div className="my-5 grid grid-cols-2 gap-3">
+                {levels.map((d) => (
+                  <button
+                    key={d}
+                    onClick={() => setLevel(d)}
+                    aria-pressed={level === d}
+                    className="choice rounded-xl border py-3 font-semibold capitalize"
+                  >
+                    {d}
+                  </button>
+                ))}
+              </div>
+              {!!game?.history.length && !complete && (
+                <p className="mb-5">Starting a new game will replace your current puzzle.</p>
+              )}
+              <button className="primary" onClick={begin}>
+                Start game
+              </button>
+              <button className="mt-2 min-h-11 w-full font-semibold" onClick={close}>
+                Cancel
+              </button>
+            </>
+          )}
+          {panel === "help" && (
+            <div className="space-y-4 leading-relaxed">
+              <p>
+                Fill every row, column and 3 × 3 box with the numbers 1 through 9. Use each number
+                once per row, column and box.
+              </p>
+              <p>
+                Tap an empty square, then a number. Dark numbers are fixed. You can erase or replace
+                your entries.
+              </p>
+              <p>
+                Turn on <b>Notes</b> to mark possible numbers. Tap a number again to remove the
+                note. Turn Notes off to enter your answer.
+              </p>
+              <p>
+                <b>Hint</b> fills one square. <b>Undo</b> takes back your last move.
+              </p>
+              <button className="primary" onClick={close}>
+                Got it
+              </button>
+            </div>
+          )}
+          {panel === "settings" && (
+            <>
+              {(Object.keys(options) as (keyof typeof options)[]).map((key) => (
+                <label
+                  key={key}
+                  className="flex min-h-14 cursor-pointer items-center justify-between gap-3"
+                >
+                  {options[key]}
+                  <input
+                    type="checkbox"
+                    className="size-6 accent-blue"
+                    checked={preferences[key]}
+                    onChange={() => setPreferences({ ...preferences, [key]: !preferences[key] })}
+                  />
+                </label>
+              ))}
+              <button className="primary mt-5" onClick={close}>
+                Done
+              </button>
+            </>
+          )}
+          {panel === "pause" && (
+            <button className="primary" onClick={close}>
+              <Play size={21} /> Resume
+            </button>
+          )}
+        </Dialog>
+      )}
+    </main>
+  );
+}

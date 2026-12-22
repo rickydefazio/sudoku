@@ -1,0 +1,472 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "DM Sans";
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url("../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2")
+    format("woff2");
+}
+
+@theme {
+  --color-blue: #225fc5;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+:root {
+  --ink: #172e50;
+  --rule: #31496a;
+  --size: clamp(426px, min(61vw, 65svh), 576px);
+  --gap: clamp(30px, 4vw, 60px);
+  --side: calc(var(--size) * 0.56);
+  --shadow: 0 2px 4px #24487e0b, 0 5px 14px #24487e08;
+}
+
+body {
+  color: var(--ink);
+  background: linear-gradient(#ebf5ff, #f8fbff 48%, #f1f8ff);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: url(/lake.webp) center bottom / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 0.13s,
+    transform 0.12s,
+    box-shadow 0.12s;
+}
+button:disabled {
+  cursor: default;
+}
+button:focus-visible {
+  outline: 3px solid #155bd7;
+  outline-offset: 3px;
+  z-index: 1;
+}
+button:not(:disabled):active:not(.cell) {
+  transform: scale(0.96);
+}
+.shell {
+  width: calc(var(--size) + var(--gap) + var(--side));
+  min-height: 100svh;
+  margin: auto;
+  padding: max(env(safe-area-inset-top), 4.6svh) 0 max(env(safe-area-inset-bottom), 22px);
+}
+
+h1 {
+  font-size: 38px;
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+}
+.logo {
+  gap: 3px;
+  width: 0.91em;
+  aspect-ratio: 1;
+}
+.logo span {
+  border-radius: 23%;
+  background: var(--color-blue);
+}
+.logo span:nth-child(2),
+.logo span:nth-child(6),
+.logo span:nth-child(7) {
+  background: #8db8f4;
+}
+.logo span:nth-child(5) {
+  background: #ffab58;
+}
+
+.icon-button,
+.round,
+.level,
+.number {
+  background: #ffffffed;
+  border: 1px solid #d6e2f1;
+  box-shadow: var(--shadow);
+}
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+.play-area {
+  display: grid;
+  grid-template-columns: var(--size) var(--side);
+  grid-template-areas: "status ." "puzzle controls";
+  gap: 16px var(--gap);
+  margin-top: clamp(20px, calc((95svh - var(--size) - 138px) * 0.35), 90px);
+}
+.status {
+  grid-area: status;
+  font-size: 19px;
+  font-weight: 600;
+}
+.level {
+  padding: 0 14px;
+  height: 44px;
+  border-radius: 12px;
+  font-size: 18px;
+}
+.pause {
+  width: 42px;
+  height: 42px;
+  color: var(--color-blue);
+  background: #dfedff;
+  border-radius: 50%;
+}
+.puzzle {
+  grid-area: puzzle;
+  container-type: inline-size;
+}
+.board {
+  aspect-ratio: 1;
+  background: white;
+  border: 3px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: 0 8px 26px #20487b0e;
+  overflow: hidden;
+}
+.cell {
+  font-size: 6.34cqw;
+  line-height: 1;
+  font-weight: 550;
+  color: #145dcc;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  place-items: center;
+  position: relative;
+  border-right: 1px solid #a8b9d0;
+  border-bottom: 1px solid #a8b9d0;
+}
+.cell:nth-child(3n) {
+  border-right: 2px solid var(--rule);
+}
+.cell:nth-child(9n) {
+  border-right: 0;
+}
+.cell:nth-child(n + 19):nth-child(-n + 27),
+.cell:nth-child(n + 46):nth-child(-n + 54) {
+  border-bottom: 2px solid var(--rule);
+}
+.cell:nth-child(n + 73) {
+  border-bottom: 0;
+}
+.cell.given {
+  color: #172d4b;
+  font-weight: 540;
+}
+.cell.related {
+  background: #eaf3ff;
+}
+.cell.match {
+  background: #caddff;
+}
+.cell.selected {
+  background: #a8ceff;
+  box-shadow: inset 0 0 0 2px #3679da;
+}
+.cell:focus-visible {
+  outline-offset: -3px;
+}
+.cell.wrong {
+  color: #ae2534;
+  background: #ffebee;
+  text-decoration: underline;
+  text-underline-offset: 0.1em;
+}
+.marks {
+  position: absolute;
+  inset: 2%;
+  font-size: 3cqw;
+  color: #304e78;
+}
+.marks span {
+  place-self: center;
+}
+.controls,
+.win {
+  grid-area: controls;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.controls {
+  gap: calc(var(--size) * 0.052);
+}
+.action {
+  gap: 7px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.round {
+  width: calc(var(--size) * 0.103);
+  aspect-ratio: 1;
+  color: var(--color-blue);
+  border-radius: 50%;
+}
+.round svg {
+  width: 47%;
+  height: 47%;
+  stroke-width: 2;
+}
+.action[aria-pressed="true"] .round {
+  background: var(--color-blue);
+  color: white;
+}
+.action:disabled .round {
+  color: #7489a7;
+}
+.keypad {
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 12px;
+  flex: 1;
+}
+.number {
+  border-radius: 16px;
+  color: var(--color-blue);
+  font-size: calc(var(--size) * 0.073);
+  line-height: 1;
+  font-weight: 550;
+  background: #fff;
+  box-shadow:
+    0 3px 0 #d5e3f3,
+    0 5px 12px #3655810c;
+}
+.primary {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: clamp(52px, calc(var(--size) * 0.117), 64px);
+  font-size: 20px;
+  font-weight: 650;
+  border-radius: 15px;
+  background: var(--color-blue);
+  color: white;
+  box-shadow:
+    0 3px 0 #194f9e,
+    0 6px 14px #214e9921;
+}
+dialog {
+  margin: auto;
+  width: min(calc(100% - 32px), 410px);
+  border-radius: 22px;
+  font-size: 17px;
+  color: var(--ink);
+  box-shadow: 0 16px 60px #152b4f26;
+}
+dialog::backdrop {
+  background: #172e5059;
+  backdrop-filter: blur(5px);
+}
+dialog .icon-button {
+  border: none;
+  box-shadow: none;
+}
+.choice {
+  border-color: #cdd9eb;
+}
+.choice[aria-pressed="true"] {
+  background: #e6f0ff;
+  color: #104fae;
+  box-shadow: inset 0 0 0 2px #3974d0;
+}
+
+@media (hover: hover) {
+  .number:hover,
+  .action:not(:disabled):not([aria-pressed="true"]):hover .round,
+  .icon-button:hover,
+  .level:hover,
+  .choice:hover,
+  .pause:hover {
+    background: #e3efff;
+  }
+  .primary:hover {
+    background: #144eac;
+  }
+  .cell:not(.selected):hover {
+    background: #d8e9ff;
+  }
+}
+
+@media (max-width: 790px), (orientation: portrait) {
+  :root {
+    --size: min(calc(100vw - 24px), max(338px, 100svh - 337px), 560px);
+  }
+  .shell {
+    width: var(--size);
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-bottom: max(22px, env(safe-area-inset-bottom));
+  }
+  body::before {
+    background-size: 155% 68%;
+    background-position: 50% 100%;
+  }
+  h1 {
+    font-size: 31px;
+  }
+  .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+  .play-area {
+    grid-template-columns: 100%;
+    grid-template-areas: "status" "puzzle" "controls";
+    margin-top: clamp(12px, 2.8svh, 35px);
+    row-gap: 12px;
+  }
+  .status {
+    font-size: 17px;
+  }
+  .level {
+    font-size: 17px;
+  }
+  .board {
+    border-width: 2px;
+    border-radius: 8px;
+  }
+  .cell {
+    font-size: 6.9cqw;
+  }
+  .controls {
+    gap: clamp(15px, 2.5svh, 27px);
+    margin-top: 5px;
+  }
+  .actions {
+    justify-content: space-around;
+  }
+  .round {
+    width: clamp(44px, 12vw, 56px);
+  }
+  .action {
+    font-size: 15px;
+    gap: 3px;
+  }
+  .keypad {
+    grid-template-columns: repeat(9, 1fr);
+    grid-template-rows: clamp(52px, 7.2svh, 70px);
+    gap: clamp(3px, 1vw, 7px);
+  }
+  .number {
+    border-radius: 9px;
+    font-size: clamp(25px, 7.1vw, 31px);
+    font-weight: 600;
+  }
+  .primary {
+    min-height: 52px;
+    font-size: 18px;
+  }
+  .win {
+    padding: 12px;
+    border-radius: 16px;
+    background: #ffffffef;
+  }
+}
+@media (max-height: 740px) and (max-width: 790px) {
+  .play-area {
+    margin-top: 6px;
+    row-gap: 8px;
+  }
+  .shell {
+    padding-top: max(6px, env(safe-area-inset-top));
+  }
+  .controls {
+    gap: 12px;
+    margin-top: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+}
+
+/* Leave a comfortable hit target around the digits, even on narrow screens. */
+@media (max-width: 540px) {
+  .number {
+    position: relative;
+  }
+  .number::after {
+    position: absolute;
+    content: "";
+    inset: -3px -2px;
+  }
+}
+
+/* In phone landscape, keep the digits alongside the board. */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 550px) {
+  :root {
+    --size: max(270px, min(53vw, 100svh - 78px));
+    --side: max(212px, calc(var(--size) * 0.67));
+    --gap: 20px;
+  }
+  .shell {
+    width: calc(var(--size) + var(--gap) + var(--side));
+    padding: 8px 0;
+    position: relative;
+  }
+  header {
+    position: absolute;
+    right: 0;
+    top: 8px;
+    width: var(--side);
+  }
+  h1 {
+    font-size: 23px;
+    gap: 6px;
+  }
+  .logo {
+    gap: 2px;
+  }
+  .icon-button {
+    width: 40px;
+    height: 40px;
+  }
+  .play-area {
+    margin-top: 0;
+    grid-template-columns: var(--size) var(--side);
+    grid-template-areas: "status ." "puzzle controls";
+    gap: 8px var(--gap);
+  }
+  .status,
+  .level {
+    font-size: 16px;
+  }
+  .controls {
+    gap: 10px;
+    margin-top: 0;
+  }
+  .round {
+    width: 38px;
+  }
+  .action {
+    font-size: 14px;
+    gap: 1px;
+  }
+  .keypad {
+    grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+    gap: 8px;
+  }
+  .number {
+    font-size: 26px;
+    border-radius: 11px;
+  }
+  .primary {
+    min-height: 44px;
+    font-size: 17px;
+  }
+}
