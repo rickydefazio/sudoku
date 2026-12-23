@@ -22,7 +22,7 @@ Select a square and then a number. The third wrong answer ends the game. Choose 
 
 The completion summary shows difficulty, mistakes, and hints used. Your first solve or a faster time sets a personal best for that difficulty. With Show timer enabled, the summary includes your time and personal best, and the difficulty chooser shows your records. Turning it off hides times but still saves records.
 
-Sound effects start at 35% volume. In Settings, turn off **Sound effects** for silent play or adjust **Volume**. A short chime previews the level when you enable sounds or finish adjusting the slider. The game remembers the level even while muted.
+Sound effects default to 100% volume. In Settings, turn off **Sound effects** for silent play or adjust **Volume**. A short chime previews the level when you enable sounds or finish adjusting the slider. The game remembers the level even while muted.
 
 Sounds are generated on the device with Web Audio and work offline without audio downloads. Only player actions trigger sounds. A move that completes several groups plays one chime, and the final move plays only the ending melody.
 

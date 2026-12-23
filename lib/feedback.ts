@@ -1,7 +1,7 @@
 import { hasLost, isComplete, type Game } from "./game.ts";
 import { beatsBest } from "./records.ts";
 
-export const soundDefaults = { sound: true, volume: 35 };
+export const soundDefaults = { sound: true, volume: 100 };
 
 export function soundPreferences(saved?: Partial<typeof soundDefaults>) {
   const volume = saved?.volume;
