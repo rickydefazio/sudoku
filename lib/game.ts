@@ -1,11 +1,14 @@
 import type { SudokuPuzzle } from './sudoku';
 
+export const hintLimit = 3;
+
 interface Position {
   cells: number[];
   notes: number[][];
 }
 
 export interface Game extends SudokuPuzzle, Position {
+  hintsLeft: number;
   selected: number;
   history: (Position & { selected: number })[];
 }
@@ -17,6 +20,7 @@ export function createGame(puzzle: SudokuPuzzle): Game {
     Math.abs((i % 9) - 4) + Math.abs(Math.floor(i / 9) - 4);
   return {
     ...puzzle,
+    hintsLeft: hintLimit,
     cells: puzzle.puzzle,
     notes: Array.from({ length: 81 }, () => []),
     selected: open.sort((a, b) => distance(a) - distance(b))[0],
@@ -85,10 +89,12 @@ export function undo(game: Game): Game {
 }
 
 export function hint(game: Game): Game {
+  if (game.hintsLeft <= 0) return game;
   const isOpen = (i: number) => game.cells[i] !== game.solution[i];
   const selected = isOpen(game.selected)
     ? game.selected
     : game.cells.findIndex((_, i) => isOpen(i));
   if (selected < 0) return game;
-  return enter({ ...game, selected }, game.solution[selected]);
+  const next = enter({ ...game, selected }, game.solution[selected]);
+  return { ...next, hintsLeft: game.hintsLeft - 1 };
 }

@@ -32,6 +32,22 @@ test('remaining counts ignore notes and mistakes and follow hints, edits and und
   assert.deepEqual(remainingCounts(hint(filled)), Array(10).fill(0));
 });
 
+test('three hints per game, with no refunds on undo', async () => {
+  const puzzle = await generator.generate('easy');
+  let game = createGame(puzzle);
+  assert.equal(game.hintsLeft, 3);
+  for (const left of [2, 1, 0]) {
+    game = hint(game);
+    assert.equal(game.hintsLeft, left);
+    assert.equal(game.cells[game.selected], game.solution[game.selected]);
+  }
+  assert.equal(hint(game), game);
+  const undone = undo(game);
+  assert.equal(undone.hintsLeft, 0);
+  assert.equal(hint(undone), undone);
+  assert.equal(createGame(puzzle).hintsLeft, 3);
+});
+
 for (const level of levels) {
   test(`${level} has valid clues and a complete solution`, async () => {
     const puzzle = await generator.generate(level);
@@ -49,8 +65,11 @@ for (const level of levels) {
     }
     let game = createGame(puzzle);
     assert.equal(game.cells[game.selected], 0);
-    for (let i = 0; i < 81 && !isComplete(game); i++) game = hint(game);
+    for (const [selected, digit] of puzzle.solution.entries()) {
+      game = enter({ ...game, selected }, digit);
+    }
     assert.ok(isComplete(game));
+    assert.equal(hint(game), game);
     assert.equal(enter(game, 0), game);
   });
 }
@@ -66,7 +85,7 @@ test('clues are protected, incorrect entries can be corrected, erased and undone
   const corrected = hint(wrong);
   assert.equal(corrected.cells[i], game.solution[i]);
   assert.equal(enter(corrected, 0).cells[i], 0);
-  assert.deepEqual(undo(corrected), wrong);
+  assert.deepEqual(undo(corrected), { ...wrong, hintsLeft: 2 });
   assert.deepEqual(undo(wrong), game);
 });
 

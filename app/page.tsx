@@ -111,7 +111,13 @@ export default function Sudoku() {
     },
     { label: "Erase", Icon: Eraser, act: erase, variant: "toolbar-erase" },
     { label: "Notes", Icon: Pencil, act: () => setPencil(!pencil), pressed: pencil },
-    { label: "Hint", Icon: Lightbulb, act: () => game && setGame(hint(game)) },
+    {
+      label: "Hint",
+      Icon: Lightbulb,
+      act: () => setGame((current) => current && hint(current)),
+      disabled: !game?.hintsLeft,
+      badge: game?.hintsLeft,
+    },
   ];
 
   return (
@@ -194,11 +200,12 @@ export default function Sudoku() {
         ) : (
           <section className="controls" aria-label="Game controls">
             <div className="actions flex justify-between">
-              {actions.map(({ label, Icon, act, pressed, disabled, variant }) => (
+              {actions.map(({ label, Icon, act, pressed, disabled, variant, badge }) => (
                 <button
                   className={`action flex flex-col items-center ${variant ?? ""}`}
                   key={label}
                   onClick={act}
+                  aria-label={badge !== undefined ? `${label}, ${badge} remaining` : undefined}
                   aria-pressed={pressed}
                   disabled={disabled || !game}
                 >
@@ -206,6 +213,7 @@ export default function Sudoku() {
                     <Icon />
                   </span>
                   {label}
+                  {!!badge && <span className="hint-count" data-count={badge}>{badge}</span>}
                 </button>
               ))}
             </div>
@@ -235,7 +243,8 @@ export default function Sudoku() {
       </div>
       {game && !complete && game.cells.every(Boolean) && (
         <p role="status" className="mt-3 rounded-lg bg-white p-3 text-center">
-          The board is full, but there’s a mistake. Use Hint to correct one square.
+          The board is full, but there’s a mistake.{" "}
+          {game.hintsLeft ? "Use Hint to correct one square." : "Check your entries."}
         </p>
       )}
       {!canSave && <p role="alert">Progress can’t be saved on this device.</p>}
@@ -292,7 +301,8 @@ export default function Sudoku() {
                 Settings to keep all keys visible.
               </p>
               <p>
-                <b>Hint</b> fills one square. <b>Undo</b> takes back your last move.
+                <b>Hint</b> fills one square. You get three hints per game. <b>Undo</b> takes back
+                your last move without restoring a used hint.
               </p>
               <button className="primary" onClick={close}>
                 Got it

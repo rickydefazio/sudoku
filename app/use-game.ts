@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createGame, isComplete, type Game } from "../lib/game";
+import { createGame, hintLimit, isComplete, type Game } from "../lib/game";
 import { generator } from "../lib/generator";
 import { levels, type Difficulty } from "../lib/sudoku";
 
@@ -24,6 +24,8 @@ function restore(): Save | null {
       !Array.isArray(game.history)
     )
       return null;
+    // Older saves predate the hint limit.
+    game.hintsLeft ??= hintLimit;
     return data;
   } catch {
     return null;

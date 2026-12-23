@@ -206,6 +206,7 @@ h1 {
   gap: calc(var(--size) * 0.052);
 }
 .action {
+  position: relative;
   gap: 7px;
   font-size: 16px;
   font-weight: 600;
@@ -246,6 +247,7 @@ h1 {
     0 3px 0 #d5e3f3,
     0 5px 12px #3655810c;
 }
+.hint-count,
 .remaining {
   position: absolute;
   top: -4px;
@@ -259,6 +261,20 @@ h1 {
   color: var(--ink);
   font-size: clamp(11px, 0.38em, 14px);
   font-weight: 700;
+}
+.hint-count {
+  font-size: 13px;
+  line-height: 1;
+  background: #b9f3cc;
+  color: #116338;
+}
+.hint-count[data-count="2"] {
+  background: #ffe478;
+  color: #704900;
+}
+.hint-count[data-count="1"] {
+  background: #ffd1d1;
+  color: #b11925;
 }
 .primary {
   display: flex;
