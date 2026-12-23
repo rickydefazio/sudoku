@@ -11,6 +11,8 @@ import {
   type Game,
   type Statistics,
 } from "../lib/game";
+import { moveSound, soundDefaults, soundPreferences, type Move } from "../lib/feedback";
+import { playSound, silence } from "../lib/sound";
 import { generator } from "../lib/generator";
 import { levels, type Difficulty, type SudokuPuzzle } from "../lib/sudoku";
 import { keepScreenAwake } from "../lib/wake-lock";
@@ -34,6 +36,7 @@ const defaults = {
   mistakes: true,
   remaining: true,
   keepAwake: false,
+  ...soundDefaults,
 };
 type Preferences = typeof defaults;
 interface Save {
@@ -120,11 +123,32 @@ export function useGame(paused: boolean) {
       setSeconds(saved.seconds);
       setPreviousGames(readStatistics(saved.previousGames));
       setGame(saved.game);
-      setPreferences({ ...defaults, ...saved.preferences });
+      setPreferences({ ...defaults, ...saved.preferences, ...soundPreferences(saved.preferences) });
     } else {
       void load("easy", emptyStatistics);
     }
   }, [load]);
+
+  useEffect(() => {
+    function onVisibility() {
+      if (document.hidden) silence();
+    }
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", silence);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", silence);
+      silence();
+    };
+  }, []);
+
+  function move(next: Game, action: Move) {
+    if (!game || next === game) return;
+    setGame(next);
+    if (!finished) {
+      void playSound(moveSound(game, next, action, seconds, bests[game.difficulty]), preferences);
+    }
+  }
 
   function start(source: Difficulty | SudokuPuzzle) {
     return load(source, statistics);
@@ -165,7 +189,7 @@ export function useGame(paused: boolean) {
   }, [running]);
 
   return {
-    game, setGame, preferences, setPreferences, start, seconds, finished, lost, error, canSave,
+    game, move, preferences, setPreferences, start, seconds, finished, lost, error, canSave,
     bestTimes, record, previous, statistics,
   };
 }

@@ -1,12 +1,12 @@
 # Sudoku
 
-An ad-free, client-side Sudoku game built with Next.js, React, TypeScript and Tailwind CSS. A new player starts on Easy. One puzzle, up to 100 undo steps, personal best times by difficulty, and display preferences are saved in local storage on the current device. Clearing site data clears the saved game and records.
+An ad-free, client-side Sudoku game built with Next.js, React, TypeScript and Tailwind CSS. A new player starts on Easy. The game saves one puzzle, up to 100 undo steps, personal best times by difficulty, and your settings in local storage on the current device. Clearing site data clears the saved game and records.
 
 ## Development
 
 Use Node 24 LTS or newer and npm. From this folder, run `npm ci` followed by `npm run dev`. Open [localhost:3000](http://localhost:3000).
 
-- `npm test` tests the generator, notes, hints, corrections, undo and completion.
+- `npm test` tests the generator, notes, hints, corrections, undo, completion, sound priorities and preferences.
 - `npm run typecheck` checks TypeScript.
 - `npm run build` exports the static site to `out/` and generates its offline service worker. No server runtime or API keys are needed for hosting.
 
@@ -21,6 +21,10 @@ Open the HTTPS site in Safari on the iPhone. Choose Share, then Add to Home Scre
 Select a square and then a number. The third wrong answer ends the game. Choose Retry puzzle to start the same puzzle over with a fresh timer and three hints. Undoing or erasing an answer keeps the mistake count. Notes toggles pencil marks, which never count as mistakes. Hint fills the selected square or the next unfinished one. New game and the difficulty button both open the difficulty chooser. Only Start game replaces the current puzzle.
 
 The completion summary shows difficulty, mistakes, and hints used. Your first solve or a faster time sets a personal best for that difficulty. With Show timer enabled, the summary includes your time and personal best, and the difficulty chooser shows your records. Turning it off hides times but still saves records.
+
+Sound effects start at 35% volume. In Settings, turn off **Sound effects** for silent play or adjust **Volume**. A short chime previews the level when you enable sounds or finish adjusting the slider. The game remembers the level even while muted.
+
+Sounds are generated on the device with Web Audio and work offline without audio downloads. Only player actions trigger sounds. A move that completes several groups plays one chime, and the final move plays only the ending melody.
 
 With a keyboard, use the arrow keys, digits 1–9, N for notes, Backspace or Delete to erase, and Command-Z or Control-Z to undo.
 
