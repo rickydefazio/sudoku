@@ -140,6 +140,7 @@ h1 {
   overflow: hidden;
 }
 .cell {
+  transition: none;
   font-size: 6.34cqw;
   line-height: 1;
   font-weight: 550;

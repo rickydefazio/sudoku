@@ -154,22 +154,34 @@ export function useGame(paused: boolean) {
     return load(source, statistics);
   }
 
+  const lastSave = useRef<{ history: Game["history"]; preferences: Preferences } | null>(null);
   useEffect(() => {
     if (!game) return;
+    const { history } = game;
+    let pending: number | undefined;
     function save() {
+      window.clearTimeout(pending);
       try {
         localStorage.setItem(
           saveKey,
           JSON.stringify({ game, seconds: elapsed.current, preferences, previousGames }),
         );
+        lastSave.current = { history, preferences };
       } catch {
         setCanSave(false);
       }
     }
-    save();
+    // Moves replace history. Coalesce selection changes while saving moves immediately.
+    const previous = lastSave.current;
+    if (previous?.history === history && previous.preferences === preferences) {
+      pending = window.setTimeout(save, 200);
+    } else {
+      save();
+    }
     window.addEventListener("pagehide", save);
     document.addEventListener("visibilitychange", save);
     return () => {
+      window.clearTimeout(pending);
       window.removeEventListener("pagehide", save);
       document.removeEventListener("visibilitychange", save);
     };
