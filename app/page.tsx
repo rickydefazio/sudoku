@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ChartNoAxesColumnIncreasing,
   Check,
@@ -16,7 +16,7 @@ import {
   Settings,
   Undo2,
 } from "lucide-react";
-import { enter, hint, undo } from "../lib/game";
+import { enter, hint, remainingCounts, undo } from "../lib/game";
 import { levels, type Difficulty } from "../lib/sudoku";
 import { Board } from "./board";
 import { Dialog } from "./dialog";
@@ -26,6 +26,7 @@ const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const options = {
   highlight: "Highlight related squares",
   mistakes: "Show mistakes",
+  remaining: "Show remaining counts",
   timer: "Show timer",
 };
 const titles = {
@@ -46,6 +47,10 @@ export default function Sudoku() {
   const [pencil, setPencil] = useState(false);
   const { game, setGame, start, complete, seconds, preferences, setPreferences, error, canSave } =
     useGame(!!panel);
+  const counts = useMemo(
+    () => (preferences.remaining && game ? remainingCounts(game) : null),
+    [preferences.remaining, game],
+  );
 
   useEffect(() => {
     if (panel || complete) return;
@@ -72,7 +77,7 @@ export default function Sudoku() {
         setGame({ ...game, selected: next });
         document.querySelectorAll<HTMLButtonElement>(".cell")[next]?.focus();
       } else if (/^[1-9]$/.test(key)) {
-        setGame((g) => g && enter(g, +key, pencil));
+        if (counts?.[+key] !== 0) setGame((g) => g && enter(g, +key, pencil));
       } else if (["0", "Backspace", "Delete"].includes(key)) {
         event.preventDefault();
         setGame((g) => g && enter(g, 0));
@@ -82,7 +87,7 @@ export default function Sudoku() {
     }
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [panel, complete, pencil, game, setGame]);
+  }, [panel, complete, pencil, game, setGame, counts]);
 
   function newGame() {
     setLevel(game?.difficulty ?? "easy");
@@ -206,11 +211,14 @@ export default function Sudoku() {
             <div className="keypad grid">
               {digits.map((n) => (
                 <button
-                  className="number"
+                  className={counts?.[n] === 0 ? "number invisible" : "number"}
                   key={n}
+                  disabled={!game || counts?.[n] === 0}
+                  aria-label={counts ? `${n}, ${counts[n]} remaining` : undefined}
                   onClick={() => game && setGame(enter(game, n, pencil))}
                 >
                   {n}
+                  {counts && <span className="remaining">{counts[n]}</span>}
                 </button>
               ))}
             </div>
@@ -272,6 +280,11 @@ export default function Sudoku() {
               <p>
                 Turn on <b>Notes</b> to mark possible numbers. Tap a number again to remove the
                 note. Turn Notes off to enter your answer.
+              </p>
+              <p>
+                The small count on each key shows how many more times you need to place that
+                number correctly. Completed keys disappear. Turn off <b>Show remaining counts</b> in
+                Settings to keep all keys visible.
               </p>
               <p>
                 <b>Hint</b> fills one square. <b>Undo</b> takes back your last move.

@@ -1,8 +1,36 @@
-import test from "node:test";
-import assert from "node:assert/strict";
-import { generator } from "../lib/generator.ts";
-import { levels } from "../lib/sudoku.ts";
-import { createGame, enter, hint, isComplete, related, undo } from "../lib/game.ts";
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  createGame,
+  enter,
+  hint,
+  isComplete,
+  related,
+  remainingCounts,
+  undo
+} from '../lib/game.ts';
+import { generator } from '../lib/generator.ts';
+import { levels } from '../lib/sudoku.ts';
+
+test('remaining counts ignore notes and mistakes and follow hints, edits and undo', async () => {
+  const puzzle = await generator.generate('easy');
+  const clues = puzzle.solution.slice();
+  const digit = clues[40];
+  const other = clues[41];
+  clues[40] = clues[41] = 0;
+  const game = createGame({ ...puzzle, puzzle: clues });
+  const counts = remainingCounts(game);
+  assert.equal(counts[digit], 1);
+  assert.equal(counts[other], 1);
+  assert.deepEqual(remainingCounts(enter(game, digit, true)), counts);
+  assert.deepEqual(remainingCounts(enter(game, other)), counts);
+  const filled = enter(game, digit);
+  assert.equal(remainingCounts(filled)[digit], 0);
+  assert.deepEqual(remainingCounts(undo(filled)), counts);
+  assert.deepEqual(remainingCounts(enter(filled, 0)), counts);
+  assert.deepEqual(remainingCounts(enter(filled, other)), counts);
+  assert.deepEqual(remainingCounts(hint(filled)), Array(10).fill(0));
+});
 
 for (const level of levels) {
   test(`${level} has valid clues and a complete solution`, async () => {
@@ -27,8 +55,8 @@ for (const level of levels) {
   });
 }
 
-test("clues are protected, incorrect entries can be corrected, erased and undone", async () => {
-  const game = createGame(await generator.generate("easy"));
+test('clues are protected, incorrect entries can be corrected, erased and undone', async () => {
+  const game = createGame(await generator.generate('easy'));
   const clue = { ...game, selected: game.cells.findIndex(Boolean) };
   assert.equal(enter(clue, 0), clue);
   assert.equal(enter(clue, 1, true), clue);
@@ -42,14 +70,15 @@ test("clues are protected, incorrect entries can be corrected, erased and undone
   assert.deepEqual(undo(wrong), game);
 });
 
-test("notes toggle, auto-clear only on related squares, and return on undo", async () => {
-  const puzzle = await generator.generate("medium");
+test('notes toggle, auto-clear only on related squares, and return on undo', async () => {
+  const puzzle = await generator.generate('medium');
   const game = createGame({ ...puzzle, puzzle: Array(81).fill(0) });
   const n = game.solution[40];
   const marked = enter(game, n, true);
   assert.deepEqual(enter(marked, n, true).notes[40], []);
   let position = marked;
-  for (const selected of [0, 4, 30, 36]) position = enter({ ...position, selected }, n, true);
+  for (const selected of [0, 4, 30, 36])
+    position = enter({ ...position, selected }, n, true);
   position = { ...position, selected: 40 };
   const updated = enter(position, n);
   assert.deepEqual(updated.notes[0], [n]);

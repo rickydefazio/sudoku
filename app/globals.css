@@ -235,6 +235,7 @@ h1 {
   flex: 1;
 }
 .number {
+  position: relative;
   border-radius: 16px;
   color: var(--color-blue);
   font-size: calc(var(--size) * 0.073);
@@ -244,6 +245,20 @@ h1 {
   box-shadow:
     0 3px 0 #d5e3f3,
     0 5px 12px #3655810c;
+}
+.remaining {
+  position: absolute;
+  top: -4px;
+  right: -2px;
+  display: grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 50%;
+  background: #deedff;
+  color: var(--ink);
+  font-size: clamp(11px, 0.38em, 14px);
+  font-weight: 700;
 }
 .primary {
   display: flex;
@@ -397,9 +412,6 @@ dialog .icon-button {
 
 /* Leave a comfortable hit target around the digits, even on narrow screens. */
 @media (max-width: 540px) {
-  .number {
-    position: relative;
-  }
   .number::after {
     position: absolute;
     content: "";

@@ -4,7 +4,7 @@ import { generator } from "../lib/generator";
 import { levels, type Difficulty } from "../lib/sudoku";
 
 const saveKey = "sudoku.v1";
-const defaults = { timer: true, highlight: true, mistakes: true };
+const defaults = { timer: true, highlight: true, mistakes: true, remaining: true };
 type Preferences = typeof defaults;
 interface Save {
   game: Game;
