@@ -249,6 +249,9 @@ h1 {
     0 3px 0 #d5e3f3,
     0 5px 12px #3655810c;
 }
+.keypad[data-notes="true"] .number {
+  background: #d8e9ff;
+}
 .hint-count,
 .remaining {
   position: absolute;
@@ -327,6 +330,9 @@ dialog .icon-button {
   .choice:hover,
   .pause:hover {
     background: #e3efff;
+  }
+  .keypad[data-notes="true"] .number:hover {
+    background: #c4ddff;
   }
   .primary:hover {
     background: #144eac;

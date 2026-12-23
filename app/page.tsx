@@ -273,7 +273,7 @@ export default function Sudoku() {
                 </button>
               ))}
             </div>
-            <div className="keypad grid">
+            <div className="keypad grid" data-notes={pencil}>
               {digits.map((n) => (
                 <button
                   className={counts?.[n] === 0 ? "number invisible" : "number"}
