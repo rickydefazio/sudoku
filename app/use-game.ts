@@ -63,13 +63,6 @@ export function useGame(paused: boolean) {
     } else {
       void start("easy");
     }
-    if (
-      process.env.NODE_ENV === "production" &&
-      location.protocol !== "file:" &&
-      "serviceWorker" in navigator
-    ) {
-      navigator.serviceWorker.register("/sw.js").catch(console.warn);
-    }
   }, [start]);
 
   useEffect(() => {

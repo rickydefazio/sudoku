@@ -576,3 +576,36 @@ dialog .icon-button {
     font-size: 17px;
   }
 }
+
+.update-banner {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 12px auto 0;
+  max-width: 480px;
+  padding: 6px 6px 6px 14px;
+  background: white;
+  border: 1px solid #d6e2f1;
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  font-size: 15px;
+  font-weight: 650;
+}
+.update-banner span {
+  flex: 1;
+  line-height: 1.2;
+}
+.update-banner button {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 13px;
+  white-space: nowrap;
+}
+.update-banner + .play-area {
+  margin-top: 12px;
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 550px) {
+  .update-banner {
+    margin-top: 48px;
+  }
+}

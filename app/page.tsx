@@ -20,6 +20,7 @@ import { enter, hint, remainingCounts, undo } from "../lib/game";
 import { levels, type Difficulty } from "../lib/sudoku";
 import { Board } from "./board";
 import { Dialog } from "./dialog";
+import { UpdateBanner } from "./update-banner";
 import { useGame } from "./use-game";
 
 const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -144,6 +145,7 @@ export default function Sudoku() {
           </button>
         </div>
       </header>
+      <UpdateBanner canSave={canSave} />
 
       <div className="play-area">
         <div className="status flex items-center justify-between">
