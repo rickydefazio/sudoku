@@ -15,16 +15,18 @@ export interface Game extends SudokuPuzzle, Position {
   history: (Position & { selected: number })[];
 }
 
-export function createGame(puzzle: SudokuPuzzle): Game {
+export function createGame({ puzzle, solution, difficulty }: SudokuPuzzle): Game {
   // Start on an open cell in the center box if possible.
-  const open = puzzle.puzzle.flatMap((digit, i) => (digit ? [] : [i]));
+  const open = puzzle.flatMap((digit, i) => (digit ? [] : [i]));
   const distance = (i: number) =>
     Math.abs((i % 9) - 4) + Math.abs(Math.floor(i / 9) - 4);
   return {
-    ...puzzle,
+    puzzle,
+    solution,
+    difficulty,
     mistakeCount: 0,
     hintsLeft: hintLimit,
-    cells: puzzle.puzzle,
+    cells: puzzle,
     notes: Array.from({ length: 81 }, () => []),
     selected: open.sort((a, b) => distance(a) - distance(b))[0],
     history: []
