@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import {
   ChartNoAxesColumnIncreasing,
   CircleCheck,
@@ -22,6 +22,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { enter, hint, hintLimit, mistakeLimit, remainingCounts, undo, type Game, type Statistics } from "../lib/game";
+import { playSound, silence } from "../lib/sound";
 import { levels, type Difficulty } from "../lib/sudoku";
 import { Board } from "./board";
 import { Dialog } from "./dialog";
@@ -35,6 +36,7 @@ const options = {
   remaining: "Show remaining counts",
   timer: "Show timer",
   keepAwake: "Keep screen awake",
+  sound: "Sound effects",
 };
 const titles = {
   new: "New game",
@@ -47,6 +49,39 @@ const titles = {
 function time(seconds: number) {
   const pad = (n: number) => String(n).padStart(2, "0");
   return pad(Math.floor(seconds / 60)) + ":" + pad(seconds % 60);
+}
+
+function VolumeControl({ value, onCommit }: { value: number; onCommit: (volume: number) => void }) {
+  // Keep dragging local so we only save the board and preview once per adjustment.
+  const [volume, setVolume] = useState(value);
+  function commit() {
+    if (volume !== value) onCommit(volume);
+  }
+
+  return (
+    <label className="flex min-h-14 items-center gap-3">
+      Volume
+      <input
+        type="range"
+        min="0"
+        max="100"
+        className="h-11 min-w-0 flex-1 cursor-pointer accent-blue"
+        value={volume}
+        aria-valuetext={volume + "%"}
+        onChange={(event) => {
+          const level = event.currentTarget.valueAsNumber;
+          setVolume(level);
+          if (!level) silence();
+        }}
+        onPointerUp={commit}
+        onKeyUp={commit}
+        onBlur={commit}
+      />
+      <span aria-hidden="true" className="w-12 text-right text-sm tabular-nums">
+        {volume}%
+      </span>
+    </label>
+  );
 }
 
 function StatisticsDashboard({ stats }: { stats: Statistics }) {
@@ -110,7 +145,7 @@ export default function Sudoku() {
   const [level, setLevel] = useState<Difficulty>("easy");
   const [pencil, setPencil] = useState(false);
   const {
-    game, setGame, start, finished, lost, seconds, preferences, setPreferences, error, canSave,
+    game, move, start, finished, lost, seconds, preferences, setPreferences, error, canSave,
     bestTimes, record, previous, statistics,
   } = useGame(!!panel);
   const counts = useMemo(
@@ -118,42 +153,54 @@ export default function Sudoku() {
     [preferences.remaining, game],
   );
 
-  useEffect(() => {
-    if (panel || finished) return;
-    function handleKey(event: KeyboardEvent) {
-      const { key, ctrlKey, metaKey, altKey } = event;
-      if (altKey) return;
-      if (ctrlKey || metaKey) {
-        if (key.toLowerCase() !== "z") return;
-        event.preventDefault();
-        setGame((g) => g && undo(g));
-        return;
-      }
-      const arrows: Record<string, number> = {
-        ArrowLeft: -1,
-        ArrowRight: 1,
-        ArrowUp: -9,
-        ArrowDown: 9,
-      };
-      if (key in arrows && game) {
-        event.preventDefault();
-        const i = game.selected;
-        const next = i + arrows[key];
-        if (next < 0 || next > 80 || Math.abs((next % 9) - (i % 9)) > 1) return;
-        setGame({ ...game, selected: next });
-        document.querySelectorAll<HTMLButtonElement>(".cell")[next]?.focus();
-      } else if (/^[1-9]$/.test(key)) {
-        if (counts?.[+key] !== 0) setGame((g) => g && enter(g, +key, pencil));
-      } else if (["0", "Backspace", "Delete"].includes(key)) {
-        event.preventDefault();
-        setGame((g) => g && enter(g, 0));
-      } else if (key.toLowerCase() === "n" && !event.repeat) {
-        setPencil((p) => !p);
-      }
+  const select = (selected: number) => game && move({ ...game, selected }, "select");
+  const erase = () => game && move(enter(game, 0), "erase");
+  const undoMove = () => game && move(undo(game), "undo");
+  function digit(n: number) {
+    if (game && counts?.[n] !== 0) move(enter(game, n, pencil), pencil ? "note" : "entry");
+  }
+  function togglePencil() {
+    setPencil(!pencil);
+    void playSound("toggle", preferences);
+  }
+
+  const handleKey = useEffectEvent((event: KeyboardEvent) => {
+    if (panel || finished || !game) return;
+    const { key, ctrlKey, metaKey, altKey } = event;
+    if (altKey) return;
+    if (ctrlKey || metaKey) {
+      if (key.toLowerCase() !== "z") return;
+      event.preventDefault();
+      undoMove();
+      return;
     }
+    const arrows: Record<string, number> = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      ArrowUp: -9,
+      ArrowDown: 9,
+    };
+    if (key in arrows) {
+      event.preventDefault();
+      const i = game.selected;
+      const next = i + arrows[key];
+      if (next < 0 || next > 80 || Math.abs((next % 9) - (i % 9)) > 1) return;
+      select(next);
+      document.querySelectorAll<HTMLButtonElement>(".cell")[next]?.focus();
+    } else if (/^[1-9]$/.test(key)) {
+      digit(+key);
+    } else if (["0", "Backspace", "Delete"].includes(key)) {
+      event.preventDefault();
+      erase();
+    } else if (key.toLowerCase() === "n" && !event.repeat) {
+      togglePencil();
+    }
+  });
+
+  useEffect(() => {
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [panel, finished, pencil, game, setGame, counts]);
+  }, []);
 
   function newGame() {
     setLevel(game?.difficulty ?? "easy");
@@ -167,20 +214,19 @@ export default function Sudoku() {
   }
 
   const close = () => setPanel(null);
-  const erase = () => game && setGame(enter(game, 0));
   const actions = [
     {
       label: "Undo",
       Icon: Undo2,
-      act: () => game && setGame(undo(game)),
+      act: undoMove,
       disabled: !game?.history.length,
     },
     { label: "Erase", Icon: Eraser, act: erase, variant: "toolbar-erase" },
-    { label: "Notes", Icon: Pencil, act: () => setPencil(!pencil), pressed: pencil },
+    { label: "Notes", Icon: Pencil, act: togglePencil, pressed: pencil },
     {
       label: "Hint",
       Icon: Lightbulb,
-      act: () => setGame((current) => current && hint(current)),
+      act: () => game && move(hint(game), "hint"),
       disabled: !game?.hintsLeft,
       badge: game?.hintsLeft,
     },
@@ -257,7 +303,7 @@ export default function Sudoku() {
             <Board
               game={game}
               {...preferences}
-              select={(selected) => setGame({ ...game, selected })}
+              select={select}
             />
           ) : (
             <div className="board grid place-items-center">
@@ -367,7 +413,7 @@ export default function Sudoku() {
                   key={n}
                   disabled={!game || counts?.[n] === 0}
                   aria-label={counts ? `${n}, ${counts[n]} remaining` : undefined}
-                  onClick={() => game && setGame(enter(game, n, pencil))}
+                  onClick={() => digit(n)}
                 >
                   {n}
                   {counts && <span className="remaining">{counts[n]}</span>}
@@ -486,10 +532,27 @@ export default function Sudoku() {
                     className="size-6 accent-blue"
                     checked={preferences[key]}
                     disabled={key === "keepAwake" && !navigator.wakeLock}
-                    onChange={() => setPreferences({ ...preferences, [key]: !preferences[key] })}
+                    onChange={() => {
+                      const next = { ...preferences, [key]: !preferences[key] };
+                      setPreferences(next);
+                      if (key === "sound") {
+                        if (next.sound) void playSound("preview", next);
+                        else silence();
+                      }
+                    }}
                   />
                 </label>
               ))}
+              {preferences.sound && (
+                <VolumeControl
+                  value={preferences.volume}
+                  onCommit={(volume) => {
+                    const next = { ...preferences, volume };
+                    setPreferences(next);
+                    void playSound("preview", next);
+                  }}
+                />
+              )}
               <button className="primary mt-5" onClick={close}>
                 Done
               </button>
