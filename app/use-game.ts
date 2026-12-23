@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createGame, hasLost, hintLimit, isComplete, type Game } from "../lib/game";
 import { beatsBest, readBest, type BestTimes } from "../lib/records";
+import {
+  createGame,
+  emptyStatistics,
+  hasLost,
+  hintLimit,
+  includeResult,
+  isComplete,
+  readStatistics,
+  type Game,
+  type Statistics,
+} from "../lib/game";
 import { generator } from "../lib/generator";
 import { levels, type Difficulty, type SudokuPuzzle } from "../lib/sudoku";
 import { keepScreenAwake } from "../lib/wake-lock";
@@ -30,6 +40,8 @@ interface Save {
   game: Game;
   seconds: number;
   preferences: Preferences;
+  // The saved board supplies its own result, even after a reload.
+  previousGames?: Statistics;
 }
 
 function restore(): Save | null {
@@ -60,6 +72,7 @@ export function useGame(paused: boolean) {
   const [error, setError] = useState(false);
   const [canSave, setCanSave] = useState(true);
   const [bests, setBests] = useState<BestTimes>({});
+  const [previousGames, setPreviousGames] = useState(emptyStatistics);
   const elapsed = useRef(0);
   const lost = !!game && hasLost(game);
   const finished = lost || (!!game && isComplete(game));
@@ -82,13 +95,16 @@ export function useGame(paused: boolean) {
     }
   }, [wonLevel, record, seconds]);
 
-  const start = useCallback(async (source: Difficulty | SudokuPuzzle) => {
+  const statistics = game ? includeResult(previousGames, game, seconds) : previousGames;
+
+  const load = useCallback(async (source: Difficulty | SudokuPuzzle, previous: Statistics) => {
     try {
       const puzzle = typeof source === "string" ? await generator.generate(source) : source;
       const next = createGame(puzzle);
       setBests(loadBests());
       elapsed.current = 0;
       setSeconds(0);
+      setPreviousGames(previous);
       setGame(next);
       setError(false);
     } catch {
@@ -102,12 +118,17 @@ export function useGame(paused: boolean) {
       setBests(loadBests());
       elapsed.current = saved.seconds;
       setSeconds(saved.seconds);
+      setPreviousGames(readStatistics(saved.previousGames));
       setGame(saved.game);
       setPreferences({ ...defaults, ...saved.preferences });
     } else {
-      void start("easy");
+      void load("easy", emptyStatistics);
     }
-  }, [start]);
+  }, [load]);
+
+  function start(source: Difficulty | SudokuPuzzle) {
+    return load(source, statistics);
+  }
 
   useEffect(() => {
     if (!game) return;
@@ -115,7 +136,7 @@ export function useGame(paused: boolean) {
       try {
         localStorage.setItem(
           saveKey,
-          JSON.stringify({ game, seconds: elapsed.current, preferences }),
+          JSON.stringify({ game, seconds: elapsed.current, preferences, previousGames }),
         );
       } catch {
         setCanSave(false);
@@ -128,7 +149,7 @@ export function useGame(paused: boolean) {
       window.removeEventListener("pagehide", save);
       document.removeEventListener("visibilitychange", save);
     };
-  }, [game, preferences]);
+  }, [game, preferences, previousGames]);
 
   const running = !!game && !paused && !finished;
   useEffect(() => {
@@ -145,6 +166,6 @@ export function useGame(paused: boolean) {
 
   return {
     game, setGame, preferences, setPreferences, start, seconds, finished, lost, error, canSave,
-    bestTimes, record, previous,
+    bestTimes, record, previous, statistics,
   };
 }
