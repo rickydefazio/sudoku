@@ -235,9 +235,6 @@ export default function Sudoku() {
                 Erase
               </button>
             </div>
-            <button className="primary" onClick={newGame}>
-              <Plus size={23} /> New game
-            </button>
           </section>
         )}
       </div>

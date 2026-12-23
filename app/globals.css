@@ -233,7 +233,8 @@ h1 {
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
   gap: 12px;
-  flex: 1;
+  aspect-ratio: 1;
+  flex: none;
 }
 .number {
   position: relative;
@@ -344,8 +345,7 @@ dialog .icon-button {
     --side: min(38vw, 400px);
     --size: clamp(400px, min(54vw, 65svh), 576px);
   }
-  .toolbar-erase,
-  .controls > .primary {
+  .toolbar-erase {
     display: none;
   }
   .actions {
@@ -387,7 +387,7 @@ dialog .icon-button {
     }
   }
   .keypad {
-    flex: none;
+    aspect-ratio: auto;
     grid-template: repeat(2, clamp(50px, 7svh, 72px)) / repeat(5, 1fr);
     gap: 12px clamp(7px, 2.5vw, 12px);
   }
@@ -417,7 +417,7 @@ dialog .icon-button {
 
 @media (max-width: 790px), (orientation: portrait) {
   :root {
-    --size: min(calc(100vw - 24px), max(270px, 100svh - 366px), 560px);
+    --size: min(calc(100vw - 24px), max(270px, 72svh - 140px), 560px);
   }
   .shell {
     width: var(--size);
