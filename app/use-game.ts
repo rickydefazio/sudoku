@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createGame, hintLimit, isComplete, type Game } from "../lib/game";
+import { createGame, hasLost, hintLimit, isComplete, type Game } from "../lib/game";
 import { generator } from "../lib/generator";
 import { levels, type Difficulty } from "../lib/sudoku";
 
@@ -24,7 +24,8 @@ function restore(): Save | null {
       !Array.isArray(game.history)
     )
       return null;
-    // Older saves predate the hint limit.
+    // Older saves may predate either limit.
+    game.mistakeCount ??= 0;
     game.hintsLeft ??= hintLimit;
     return data;
   } catch {
@@ -39,7 +40,8 @@ export function useGame(paused: boolean) {
   const [error, setError] = useState(false);
   const [canSave, setCanSave] = useState(true);
   const elapsed = useRef(0);
-  const complete = !!game && isComplete(game);
+  const lost = !!game && hasLost(game);
+  const finished = lost || (!!game && isComplete(game));
 
   const start = useCallback(async (difficulty: Difficulty) => {
     try {
@@ -86,7 +88,7 @@ export function useGame(paused: boolean) {
     };
   }, [game, preferences]);
 
-  const running = !!game && !paused && !complete;
+  const running = !!game && !paused && !finished;
   useEffect(() => {
     if (!running) return;
     const id = window.setInterval(() => {
@@ -95,5 +97,5 @@ export function useGame(paused: boolean) {
     return () => clearInterval(id);
   }, [running]);
 
-  return { game, setGame, preferences, setPreferences, start, seconds, complete, error, canSave };
+  return { game, setGame, preferences, setPreferences, start, seconds, finished, lost, error, canSave };
 }

@@ -1,5 +1,6 @@
 import type { SudokuPuzzle } from './sudoku';
 
+export const mistakeLimit = 3;
 export const hintLimit = 3;
 
 interface Position {
@@ -8,6 +9,7 @@ interface Position {
 }
 
 export interface Game extends SudokuPuzzle, Position {
+  mistakeCount: number;
   hintsLeft: number;
   selected: number;
   history: (Position & { selected: number })[];
@@ -20,6 +22,7 @@ export function createGame(puzzle: SudokuPuzzle): Game {
     Math.abs((i % 9) - 4) + Math.abs(Math.floor(i / 9) - 4);
   return {
     ...puzzle,
+    mistakeCount: 0,
     hintsLeft: hintLimit,
     cells: puzzle.puzzle,
     notes: Array.from({ length: 81 }, () => []),
@@ -32,6 +35,10 @@ export function related(a: number, b: number) {
   const row = (i: number) => Math.floor(i / 9);
   const box = (i: number) => Math.floor(i / 27) * 3 + Math.floor((i % 9) / 3);
   return row(a) === row(b) || a % 9 === b % 9 || box(a) === box(b);
+}
+
+export function hasLost(game: Game) {
+  return game.mistakeCount >= mistakeLimit;
 }
 
 export function isComplete(game: Game) {
@@ -48,7 +55,7 @@ export function remainingCounts({ cells, solution }: Game): number[] {
 
 export function enter(game: Game, digit: number, pencil = false): Game {
   const { cells, notes, selected, history, puzzle, solution } = game;
-  if (puzzle[selected] || isComplete(game)) return game;
+  if (puzzle[selected] || hasLost(game) || isComplete(game)) return game;
   const mark = pencil && digit !== 0;
   if (mark && cells[selected]) return game;
   if (!mark && cells[selected] === digit && !notes[selected].length)
@@ -75,6 +82,7 @@ export function enter(game: Game, digit: number, pencil = false): Game {
 
   return {
     ...game,
+    mistakeCount: game.mistakeCount + Number(!mark && digit !== 0 && digit !== solution[selected]),
     cells: nextCells,
     notes: nextNotes,
     history: [...history.slice(-99), { cells, notes, selected }]
@@ -82,6 +90,7 @@ export function enter(game: Game, digit: number, pencil = false): Game {
 }
 
 export function undo(game: Game): Game {
+  if (hasLost(game)) return game;
   const previous = game.history.at(-1);
   return previous
     ? { ...game, ...previous, history: game.history.slice(0, -1) }
@@ -89,7 +98,7 @@ export function undo(game: Game): Game {
 }
 
 export function hint(game: Game): Game {
-  if (game.hintsLeft <= 0) return game;
+  if (hasLost(game) || game.hintsLeft <= 0) return game;
   const isOpen = (i: number) => game.cells[i] !== game.solution[i];
   const selected = isOpen(game.selected)
     ? game.selected

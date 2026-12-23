@@ -110,6 +110,7 @@ h1 {
 }
 .status {
   grid-area: status;
+  container-type: inline-size;
   font-size: 19px;
   font-weight: 600;
 }
@@ -607,5 +608,20 @@ dialog .icon-button {
 @media (orientation: landscape) and (max-height: 540px) and (min-width: 550px) {
   .update-banner {
     margin-top: 48px;
+  }
+}
+
+@container (max-width: 405px) {
+  .level svg:first-child,
+  .timer > svg {
+    display: none;
+  }
+  .level,
+  .timer {
+    gap: 4px;
+    font-size: 14px;
+  }
+  .level {
+    padding: 0 6px;
   }
 }

@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   createGame,
   enter,
+  hasLost,
   hint,
   isComplete,
   related,
@@ -86,7 +87,7 @@ test('clues are protected, incorrect entries can be corrected, erased and undone
   assert.equal(corrected.cells[i], game.solution[i]);
   assert.equal(enter(corrected, 0).cells[i], 0);
   assert.deepEqual(undo(corrected), { ...wrong, hintsLeft: 2 });
-  assert.deepEqual(undo(wrong), game);
+  assert.deepEqual(undo(wrong), { ...game, mistakeCount: 1 });
 });
 
 test('notes toggle, auto-clear only on related squares, and return on undo', async () => {
@@ -103,4 +104,30 @@ test('notes toggle, auto-clear only on related squares, and return on undo', asy
   assert.deepEqual(updated.notes[0], [n]);
   for (const i of [4, 30, 36, 40]) assert.deepEqual(updated.notes[i], []);
   assert.deepEqual(undo(updated), position);
+});
+
+test('the third wrong answer ends the game until a new puzzle starts', async () => {
+  const puzzle = await generator.generate('easy');
+  const game = createGame(puzzle);
+  const correct = game.solution[game.selected];
+  const wrong = (correct % 9) + 1;
+  const marked = enter(game, wrong, true);
+  assert.equal(marked.mistakeCount, 0);
+  const first = enter(marked, wrong);
+  assert.equal(first.mistakeCount, 1);
+  assert.equal(enter(first, wrong), first);
+  assert.equal(hint(first).mistakeCount, 1);
+  const second = enter(enter(first, 0), wrong);
+  assert.equal(second.mistakeCount, 2);
+  assert.equal(hasLost(second), false);
+  assert.equal(enter(second, correct).mistakeCount, 2);
+  const lost = enter(second, (wrong % 9) + 1);
+  assert.equal(lost.mistakeCount, 3);
+  assert.ok(hasLost(lost));
+  assert.equal(isComplete(lost), false);
+  assert.equal(enter(lost, correct), lost);
+  assert.equal(enter(lost, 0), lost);
+  assert.equal(undo(lost), lost);
+  assert.equal(hint(lost), lost);
+  assert.equal(createGame(puzzle).mistakeCount, 0);
 });

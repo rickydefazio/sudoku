@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ChartNoAxesColumnIncreasing,
   Check,
+  CircleX,
   ChevronDown,
   CircleHelp,
   Clock3,
@@ -16,7 +17,7 @@ import {
   Settings,
   Undo2,
 } from "lucide-react";
-import { enter, hint, remainingCounts, undo } from "../lib/game";
+import { enter, hint, mistakeLimit, remainingCounts, undo } from "../lib/game";
 import { levels, type Difficulty } from "../lib/sudoku";
 import { Board } from "./board";
 import { Dialog } from "./dialog";
@@ -26,7 +27,7 @@ import { useGame } from "./use-game";
 const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const options = {
   highlight: "Highlight related squares",
-  mistakes: "Show mistakes",
+  mistakes: "Highlight mistakes",
   remaining: "Show remaining counts",
   timer: "Show timer",
 };
@@ -46,7 +47,7 @@ export default function Sudoku() {
   const [panel, setPanel] = useState<keyof typeof titles | null>(null);
   const [level, setLevel] = useState<Difficulty>("easy");
   const [pencil, setPencil] = useState(false);
-  const { game, setGame, start, complete, seconds, preferences, setPreferences, error, canSave } =
+  const { game, setGame, start, finished, lost, seconds, preferences, setPreferences, error, canSave } =
     useGame(!!panel);
   const counts = useMemo(
     () => (preferences.remaining && game ? remainingCounts(game) : null),
@@ -54,7 +55,7 @@ export default function Sudoku() {
   );
 
   useEffect(() => {
-    if (panel || complete) return;
+    if (panel || finished) return;
     function handleKey(event: KeyboardEvent) {
       const { key, ctrlKey, metaKey, altKey } = event;
       if (altKey) return;
@@ -88,7 +89,7 @@ export default function Sudoku() {
     }
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [panel, complete, pencil, game, setGame, counts]);
+  }, [panel, finished, pencil, game, setGame, counts]);
 
   function newGame() {
     setLevel(game?.difficulty ?? "easy");
@@ -157,14 +158,17 @@ export default function Sudoku() {
             <ChartNoAxesColumnIncreasing size={22} strokeWidth={3} className="text-blue" />
             {game?.difficulty ?? "easy"} <ChevronDown size={18} strokeWidth={2.5} />
           </button>
-          <div className="flex items-center gap-2.5">
+          <span role="status" className="text-sm tabular-nums">
+            Mistakes {game?.mistakeCount ?? 0}/{mistakeLimit}
+          </span>
+          <div className="timer flex items-center gap-2.5">
             {preferences.timer && (
               <>
                 <Clock3 size={20} />
                 <span className="tabular-nums">{time(seconds)}</span>
               </>
             )}
-            {!complete && (
+            {!finished && (
               <button
                 aria-label="Pause"
                 className="pause grid place-items-center"
@@ -175,7 +179,7 @@ export default function Sudoku() {
             )}
           </div>
         </div>
-        <section className="puzzle relative" aria-label="Puzzle">
+        <section inert={lost} className="puzzle relative" aria-label="Puzzle">
           {game ? (
             <Board
               game={game}
@@ -190,11 +194,23 @@ export default function Sudoku() {
           {panel === "pause" && <div className="absolute inset-0 rounded-xl bg-white" />}
         </section>
 
-        {complete ? (
+        {finished ? (
           <section className="win text-center" role="status">
-            <Check size={50} className="mx-auto mb-3 text-blue" />
-            <h2 className="text-3xl font-bold">Well done!</h2>
-            <p className="mt-2 mb-6">Puzzle solved{preferences.timer && " in " + time(seconds)}.</p>
+            {lost ? (
+              <>
+                <CircleX size={50} className="mx-auto mb-3 text-red-700" />
+                <h2 className="text-3xl font-bold">Game over</h2>
+                <p className="mt-2 mb-6">You made {mistakeLimit} mistakes.</p>
+              </>
+            ) : (
+              <>
+                <Check size={50} className="mx-auto mb-3 text-blue" />
+                <h2 className="text-3xl font-bold">Well done!</h2>
+                <p className="mt-2 mb-6">
+                  Puzzle solved{preferences.timer && " in " + time(seconds)}.
+                </p>
+              </>
+            )}
             <button className="primary" onClick={newGame}>
               <Plus /> New game
             </button>
@@ -240,7 +256,7 @@ export default function Sudoku() {
           </section>
         )}
       </div>
-      {game && !complete && game.cells.every(Boolean) && (
+      {game && !finished && game.cells.every(Boolean) && (
         <p role="status" className="mt-3 rounded-lg bg-white p-3 text-center">
           The board is full, but there’s a mistake.{" "}
           {game.hintsLeft ? "Use Hint to correct one square." : "Check your entries."}
@@ -269,7 +285,7 @@ export default function Sudoku() {
                   </button>
                 ))}
               </div>
-              {!!game?.history.length && !complete && (
+              {!!game?.history.length && !finished && (
                 <p className="mb-5">Starting a new game will replace your current puzzle.</p>
               )}
               <button className="primary" onClick={begin}>
@@ -289,6 +305,10 @@ export default function Sudoku() {
               <p>
                 Tap an empty square, then a number. Dark numbers are fixed. You can erase or replace
                 your entries.
+              </p>
+              <p>
+                Your third wrong answer ends the game. Notes don’t count. Erasing or undoing
+                an answer won’t remove a mistake.
               </p>
               <p>
                 Turn on <b>Notes</b> to mark possible numbers. Tap a number again to remove the
