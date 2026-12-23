@@ -33,7 +33,13 @@ export function Board({ game, highlight, mistakes, select }: Props) {
             aria-pressed={active}
             aria-invalid={wrong || undefined}
             aria-label={label + (given ? ", fixed" : wrong ? ", incorrect" : "")}
-            onClick={() => select(i)}
+            onPointerDown={(event) => {
+              if (event.isPrimary && event.button === 0 && !active) select(i);
+            }}
+            onClick={(event) => {
+              // Keyboard and assistive technology can click without a pointer press.
+              if (event.detail === 0 && !active) select(i);
+            }}
           >
             {digit || (
               <span className="marks grid grid-cols-3 grid-rows-3">
