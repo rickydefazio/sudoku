@@ -109,3 +109,30 @@ export function hint(game: Game): Game {
   const next = enter({ ...game, selected }, game.solution[selected]);
   return { ...next, hintsLeft: game.hintsLeft - 1 };
 }
+
+export interface Statistics {
+  played: number;
+  wins: number;
+  winningSeconds: number;
+}
+
+export const emptyStatistics: Statistics = { played: 0, wins: 0, winningSeconds: 0 };
+
+export function readStatistics(value?: Statistics): Statistics {
+  if (!value) return emptyStatistics;
+  const { played, wins, winningSeconds } = value;
+  return [played, wins, winningSeconds].every(n => Number.isSafeInteger(n) && n >= 0)
+    && wins <= played && (wins > 0 || winningSeconds === 0)
+    ? value
+    : emptyStatistics;
+}
+
+export function includeResult(previous: Statistics, game: Game, seconds: number): Statistics {
+  if (hasLost(game)) return { ...previous, played: previous.played + 1 };
+  if (!isComplete(game)) return previous;
+  return {
+    played: previous.played + 1,
+    wins: previous.wins + 1,
+    winningSeconds: previous.winningSeconds + seconds,
+  };
+}

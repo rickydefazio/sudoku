@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ChartNoAxesColumnIncreasing,
   CircleCheck,
+  ChartPie,
+  Grid3X3,
   CircleX,
   ChevronDown,
   CircleHelp,
@@ -19,7 +21,7 @@ import {
   Trophy,
   Undo2,
 } from "lucide-react";
-import { enter, hint, hintLimit, mistakeLimit, remainingCounts, undo, type Game } from "../lib/game";
+import { enter, hint, hintLimit, mistakeLimit, remainingCounts, undo, type Game, type Statistics } from "../lib/game";
 import { levels, type Difficulty } from "../lib/sudoku";
 import { Board } from "./board";
 import { Dialog } from "./dialog";
@@ -39,11 +41,50 @@ const titles = {
   pause: "Game paused",
   help: "How to play",
   settings: "Settings",
+  statistics: "Statistics",
 };
 
 function time(seconds: number) {
   const pad = (n: number) => String(n).padStart(2, "0");
   return pad(Math.floor(seconds / 60)) + ":" + pad(seconds % 60);
+}
+
+function StatisticsDashboard({ stats }: { stats: Statistics }) {
+  const { played, wins, winningSeconds } = stats;
+  const rate = played ? Math.round((wins / played) * 100) : 0;
+  const metrics = [
+    { label: "Games played", value: played, Icon: Grid3X3 },
+    { label: "Wins", value: wins, Icon: Trophy },
+    {
+      label: "Average completion time",
+      value: wins ? time(Math.round(winningSeconds / wins)) : "—",
+      Icon: Clock3,
+    },
+  ];
+
+  return (
+    <dl className="tabular-nums">
+      <div className="mb-3 flex items-center gap-5 rounded-2xl bg-blue/6 px-5 py-4">
+        <dt className="font-semibold">Win rate</dt>
+        <dd
+          className="order-first grid size-24 shrink-0 place-items-center rounded-full bg-blue/10"
+          style={{ backgroundImage: `conic-gradient(var(--color-blue) ${rate}%, transparent 0)` }}
+        >
+          <span className="grid size-20 place-items-center rounded-full bg-white text-2xl font-bold text-blue">
+            {played ? rate + "%" : "—"}
+          </span>
+        </dd>
+      </div>
+      {metrics.map(({ label, value, Icon }) => (
+        <div key={label} className="flex items-center justify-between gap-3 border-b border-blue/10 py-3.5">
+          <dt className="flex items-center gap-3 text-base">
+            <Icon size={20} className="shrink-0 text-blue" /> {label}
+          </dt>
+          <dd className="text-xl font-bold">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
 function PuzzleProgress({ game }: { game: Game }) {
@@ -70,7 +111,7 @@ export default function Sudoku() {
   const [pencil, setPencil] = useState(false);
   const {
     game, setGame, start, finished, lost, seconds, preferences, setPreferences, error, canSave,
-    bestTimes, record, previous,
+    bestTimes, record, previous, statistics,
   } = useGame(!!panel);
   const counts = useMemo(
     () => (preferences.remaining && game ? remainingCounts(game) : null),
@@ -157,6 +198,15 @@ export default function Sudoku() {
           Sudoku
         </h1>
         <div className="flex gap-2 sm:gap-3">
+          <button
+            className="icon-button"
+            aria-label="Statistics"
+            title="Statistics"
+            aria-haspopup="dialog"
+            onClick={() => setPanel("statistics")}
+          >
+            <ChartPie />
+          </button>
           <button className="icon-button" aria-label="How to play" onClick={() => setPanel("help")}>
             <CircleHelp />
           </button>
@@ -407,6 +457,18 @@ export default function Sudoku() {
                 Got it
               </button>
             </div>
+          )}
+          {panel === "statistics" && (
+            <>
+              <StatisticsDashboard stats={statistics} />
+              <p className="my-5 text-sm text-slate-600">
+                {canSave
+                  ? "Stats cover finished games on this device."
+                  : "Changes can’t be saved on this device."}{" "}
+                Average time includes wins only.
+              </p>
+              <button className="primary" onClick={close}>Done</button>
+            </>
           )}
           {panel === "settings" && (
             <>

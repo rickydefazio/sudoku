@@ -208,6 +208,8 @@ h1 {
 }
 .action {
   position: relative;
+  /* Drop the compact layout's background and shadow immediately on resize. */
+  transition-property: transform;
   gap: 7px;
   font-size: 16px;
   font-weight: 600;
@@ -383,6 +385,7 @@ dialog .icon-button {
   }
   .actions .action {
     flex-direction: row;
+    transition-property: background-color, transform, box-shadow;
     justify-content: center;
     gap: clamp(4px, 1.5vw, 9px);
     min-height: clamp(44px, 6svh, 54px);
@@ -677,6 +680,19 @@ dialog .icon-button {
 @media (orientation: landscape) and (max-height: 540px) and (min-width: 550px) {
   .update-banner {
     margin-top: 48px;
+  }
+}
+
+header {
+  container-type: inline-size;
+}
+@container (max-width: 310px) {
+  header h1 {
+    font-size: 22px;
+    gap: 6px;
+  }
+  header > div {
+    gap: 4px;
   }
 }
 
