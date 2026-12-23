@@ -6,7 +6,9 @@ import { levels, type Difficulty, type SudokuPuzzle } from "../lib/sudoku";
 const saveKey = "sudoku.v1";
 const defaults = { timer: true, highlight: true, mistakes: true, remaining: true };
 type Preferences = typeof defaults;
+type BestTimes = Partial<Record<Difficulty, number>>;
 interface Save {
+  bestTimes?: BestTimes;
   game: Game;
   seconds: number;
   preferences: Preferences;
@@ -18,7 +20,7 @@ function restore(): Save | null {
     const { game, seconds } = data;
     if (
       !levels.includes(game.difficulty) ||
-      !Number.isFinite(seconds) ||
+      !Number.isSafeInteger(seconds) || seconds < 0 ||
       ![game.cells, game.puzzle, game.solution, game.notes].every((a) => a.length === 81) ||
       !game.notes.every(Array.isArray) ||
       !Array.isArray(game.history)
@@ -36,12 +38,18 @@ function restore(): Save | null {
 export function useGame(paused: boolean) {
   const [game, setGame] = useState<Game>();
   const [seconds, setSeconds] = useState(0);
+  const [bestTimes, setBestTimes] = useState<BestTimes>({});
   const [preferences, setPreferences] = useState(defaults);
   const [error, setError] = useState(false);
   const [canSave, setCanSave] = useState(true);
   const elapsed = useRef(0);
   const lost = !!game && hasLost(game);
-  const finished = lost || (!!game && isComplete(game));
+  const won = game && !lost && isComplete(game);
+  const finished = lost || !!won;
+  const best = game && bestTimes[game.difficulty];
+  if (won && (best === undefined || !Number.isSafeInteger(best) || best < 0 || seconds < best)) {
+    setBestTimes({ ...bestTimes, [game.difficulty]: seconds });
+  }
 
   const start = useCallback(async (source: Difficulty | SudokuPuzzle) => {
     try {
@@ -62,6 +70,7 @@ export function useGame(paused: boolean) {
       elapsed.current = saved.seconds;
       setSeconds(saved.seconds);
       setGame(saved.game);
+      setBestTimes(saved.bestTimes ?? {});
       setPreferences({ ...defaults, ...saved.preferences });
     } else {
       void start("easy");
@@ -74,7 +83,7 @@ export function useGame(paused: boolean) {
       try {
         localStorage.setItem(
           saveKey,
-          JSON.stringify({ game, seconds: elapsed.current, preferences }),
+          JSON.stringify({ game, seconds: elapsed.current, preferences, bestTimes }),
         );
       } catch {
         setCanSave(false);
@@ -87,7 +96,7 @@ export function useGame(paused: boolean) {
       window.removeEventListener("pagehide", save);
       document.removeEventListener("visibilitychange", save);
     };
-  }, [game, preferences]);
+  }, [game, preferences, bestTimes]);
 
   const running = !!game && !paused && !finished;
   useEffect(() => {
@@ -98,5 +107,5 @@ export function useGame(paused: boolean) {
     return () => clearInterval(id);
   }, [running]);
 
-  return { game, setGame, preferences, setPreferences, start, seconds, finished, lost, error, canSave };
+  return { game, setGame, preferences, setPreferences, start, seconds, best, finished, lost, error, canSave };
 }

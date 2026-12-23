@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ChartNoAxesColumnIncreasing,
-  Check,
+  CircleCheck,
+  Trophy,
   CircleX,
   ChevronDown,
   CircleHelp,
@@ -18,7 +19,7 @@ import {
   Settings,
   Undo2,
 } from "lucide-react";
-import { enter, hint, mistakeLimit, remainingCounts, undo, type Game } from "../lib/game";
+import { enter, hint, hintLimit, mistakeLimit, remainingCounts, undo, type Game } from "../lib/game";
 import { levels, type Difficulty } from "../lib/sudoku";
 import { Board } from "./board";
 import { Dialog } from "./dialog";
@@ -66,7 +67,7 @@ export default function Sudoku() {
   const [panel, setPanel] = useState<keyof typeof titles | null>(null);
   const [level, setLevel] = useState<Difficulty>("easy");
   const [pencil, setPencil] = useState(false);
-  const { game, setGame, start, finished, lost, seconds, preferences, setPreferences, error, canSave } =
+  const { game, setGame, start, finished, lost, seconds, best, preferences, setPreferences, error, canSave } =
     useGame(!!panel);
   const counts = useMemo(
     () => (preferences.remaining && game ? remainingCounts(game) : null),
@@ -214,7 +215,7 @@ export default function Sudoku() {
         </section>
 
         {finished ? (
-          <section className="win text-center" role="status">
+          <section className={lost ? "win text-center" : "win completion text-center"} role="status">
             {lost ? (
               <>
                 <CircleX size={50} className="mx-auto mb-3 text-red-700 [@media(max-height:800px)]:hidden" />
@@ -233,13 +234,39 @@ export default function Sudoku() {
                 </button>
               </>
             ) : (
-              <>
-                <Check size={50} className="mx-auto mb-3 text-blue" />
-                <h2 className="text-3xl font-bold">Well done!</h2>
-                <p className="mt-2 mb-6">
-                  Puzzle solved{preferences.timer && " in " + time(seconds)}.
-                </p>
-              </>
+              game && (
+                <>
+                  <div className="summary-heading flex items-center justify-center gap-3">
+                    <CircleCheck className="text-blue" size={36} />
+                    <div className="text-left">
+                      <h2 className="text-2xl font-bold">Well done!</h2>
+                      <p className="text-sm font-medium first-letter:uppercase">
+                        {game.difficulty} puzzle solved
+                      </p>
+                    </div>
+                  </div>
+                  <dl className="summary grid grid-cols-2 tabular-nums">
+                    <div>
+                      <dt>Time</dt>
+                      <dd>{time(seconds)}</dd>
+                    </div>
+                    <div className="text-blue">
+                      <dt className="flex items-center justify-center gap-1">
+                        <Trophy size={16} /> Personal best
+                      </dt>
+                      <dd>{time(best ?? seconds)}</dd>
+                    </div>
+                    <div>
+                      <dt>Mistakes</dt>
+                      <dd>{game.mistakeCount}</dd>
+                    </div>
+                    <div>
+                      <dt>Hints used</dt>
+                      <dd>{hintLimit - game.hintsLeft}</dd>
+                    </div>
+                  </dl>
+                </>
+              )
             )}
             <button
               className={
