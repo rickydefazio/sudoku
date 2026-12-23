@@ -2,9 +2,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createGame, hasLost, hintLimit, isComplete, type Game } from "../lib/game";
 import { generator } from "../lib/generator";
 import { levels, type Difficulty, type SudokuPuzzle } from "../lib/sudoku";
+import { keepScreenAwake } from "../lib/wake-lock";
 
 const saveKey = "sudoku.v1";
-const defaults = { timer: true, highlight: true, mistakes: true, remaining: true };
+const defaults = {
+  timer: true,
+  highlight: true,
+  mistakes: true,
+  remaining: true,
+  keepAwake: false,
+};
 type Preferences = typeof defaults;
 interface Save {
   game: Game;
@@ -90,6 +97,10 @@ export function useGame(paused: boolean) {
   }, [game, preferences]);
 
   const running = !!game && !paused && !finished;
+  useEffect(() => {
+    if (running && preferences.keepAwake) return keepScreenAwake(document, navigator.wakeLock);
+  }, [running, preferences.keepAwake]);
+
   useEffect(() => {
     if (!running) return;
     const id = window.setInterval(() => {
