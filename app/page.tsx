@@ -101,6 +101,7 @@ export default function Sudoku() {
   }
 
   const close = () => setPanel(null);
+  const erase = () => game && setGame(enter(game, 0));
   const actions = [
     {
       label: "Undo",
@@ -108,7 +109,7 @@ export default function Sudoku() {
       act: () => game && setGame(undo(game)),
       disabled: !game?.history.length,
     },
-    { label: "Erase", Icon: Eraser, act: () => game && setGame(enter(game, 0)) },
+    { label: "Erase", Icon: Eraser, act: erase, variant: "toolbar-erase" },
     { label: "Notes", Icon: Pencil, act: () => setPencil(!pencil), pressed: pencil },
     { label: "Hint", Icon: Lightbulb, act: () => game && setGame(hint(game)) },
   ];
@@ -193,9 +194,9 @@ export default function Sudoku() {
         ) : (
           <section className="controls" aria-label="Game controls">
             <div className="actions flex justify-between">
-              {actions.map(({ label, Icon, act, pressed, disabled }) => (
+              {actions.map(({ label, Icon, act, pressed, disabled, variant }) => (
                 <button
-                  className="action flex flex-col items-center"
+                  className={`action flex flex-col items-center ${variant ?? ""}`}
                   key={label}
                   onClick={act}
                   aria-pressed={pressed}
@@ -221,6 +222,10 @@ export default function Sudoku() {
                   {counts && <span className="remaining">{counts[n]}</span>}
                 </button>
               ))}
+              <button className="keypad-erase" onClick={erase} disabled={!game}>
+                <Eraser size={23} />
+                Erase
+              </button>
             </div>
             <button className="primary" onClick={newGame}>
               <Plus size={23} /> New game

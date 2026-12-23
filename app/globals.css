@@ -303,7 +303,7 @@ dialog .icon-button {
 
 @media (hover: hover) {
   .number:hover,
-  .action:not(:disabled):not([aria-pressed="true"]):hover .round,
+  :where(.action:not(:disabled):not([aria-pressed="true"]):hover) .round,
   .icon-button:hover,
   .level:hover,
   .choice:hover,
@@ -318,9 +318,90 @@ dialog .icon-button {
   }
 }
 
+.keypad-erase {
+  display: none;
+}
+
+/* Phones and tablets use the tenth keypad slot for Erase. */
+@media (max-width: 1024px), (orientation: portrait), (pointer: coarse), (max-height: 540px) {
+  :root {
+    --side: min(38vw, 400px);
+    --size: clamp(400px, min(54vw, 65svh), 576px);
+  }
+  .toolbar-erase,
+  .controls > .primary {
+    display: none;
+  }
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(6px, 2.5vw, 12px);
+  }
+  .actions .action {
+    flex-direction: row;
+    justify-content: center;
+    gap: clamp(4px, 1.5vw, 9px);
+    min-height: clamp(44px, 6svh, 54px);
+    border: 1px solid #d6e2f1;
+    border-radius: 16px;
+    background: #ffffffed;
+    box-shadow: var(--shadow);
+  }
+  .action .round {
+    width: clamp(19px, 5.5vw, 24px);
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+  .round svg {
+    width: 100%;
+    height: 100%;
+  }
+  .actions .action[aria-pressed="true"] {
+    background: var(--color-blue);
+    color: white;
+  }
+  .actions .action:disabled {
+    color: #7489a7;
+  }
+  @media (hover: hover) {
+    .action:not(:disabled):not([aria-pressed="true"]):hover,
+    .keypad-erase:hover {
+      background: #e3efff;
+    }
+  }
+  .keypad {
+    flex: none;
+    grid-template: repeat(2, clamp(50px, 7svh, 72px)) / repeat(5, 1fr);
+    gap: 12px clamp(7px, 2.5vw, 12px);
+  }
+  .number,
+  .keypad-erase {
+    border-radius: 13px;
+  }
+  .number {
+    font-size: clamp(26px, 7.7vw, 32px);
+    font-weight: 600;
+  }
+  .remaining {
+    font-size: 13px;
+  }
+  .keypad-erase {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    background: #dfedff;
+    color: var(--color-blue);
+    font-size: 13px;
+    font-weight: 650;
+  }
+}
+
 @media (max-width: 790px), (orientation: portrait) {
   :root {
-    --size: min(calc(100vw - 24px), max(338px, 100svh - 337px), 560px);
+    --size: min(calc(100vw - 24px), max(270px, 100svh - 366px), 560px);
   }
   .shell {
     width: var(--size);
@@ -361,25 +442,8 @@ dialog .icon-button {
     gap: clamp(15px, 2.5svh, 27px);
     margin-top: 5px;
   }
-  .actions {
-    justify-content: space-around;
-  }
-  .round {
-    width: clamp(44px, 12vw, 56px);
-  }
   .action {
     font-size: 15px;
-    gap: 3px;
-  }
-  .keypad {
-    grid-template-columns: repeat(9, 1fr);
-    grid-template-rows: clamp(52px, 7.2svh, 70px);
-    gap: clamp(3px, 1vw, 7px);
-  }
-  .number {
-    border-radius: 9px;
-    font-size: clamp(25px, 7.1vw, 31px);
-    font-weight: 600;
   }
   .primary {
     min-height: 52px;
@@ -392,6 +456,9 @@ dialog .icon-button {
   }
 }
 @media (max-height: 740px) and (max-width: 790px) {
+  :root {
+    --size: min(calc(100vw - 24px), max(252px, 100svh - 330px));
+  }
   .play-area {
     margin-top: 6px;
     row-gap: 8px;
@@ -403,6 +470,20 @@ dialog .icon-button {
     gap: 12px;
     margin-top: 2px;
   }
+  .keypad {
+    grid-template-rows: repeat(2, 48px);
+  }
+  .shell {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  .action {
+    font-size: 13px;
+  }
+  .level {
+    padding: 0 7px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   button {
@@ -410,20 +491,11 @@ dialog .icon-button {
   }
 }
 
-/* Leave a comfortable hit target around the digits, even on narrow screens. */
-@media (max-width: 540px) {
-  .number::after {
-    position: absolute;
-    content: "";
-    inset: -3px -2px;
-  }
-}
-
 /* In phone landscape, keep the digits alongside the board. */
 @media (orientation: landscape) and (max-height: 540px) and (min-width: 550px) {
   :root {
-    --size: max(270px, min(53vw, 100svh - 78px));
-    --side: max(212px, calc(var(--size) * 0.67));
+    --size: max(252px, min(52vw, 100svh - 68px));
+    --side: clamp(252px, 44vw, 360px);
     --gap: 20px;
   }
   .shell {
@@ -458,19 +530,25 @@ dialog .icon-button {
   .level {
     font-size: 16px;
   }
+  .level {
+    padding: 0 7px;
+  }
   .controls {
     gap: 10px;
     margin-top: 0;
   }
-  .round {
-    width: 38px;
+  .actions,
+  .actions .action {
+    gap: 5px;
+  }
+  .action .round {
+    width: 19px;
   }
   .action {
     font-size: 14px;
-    gap: 1px;
   }
   .keypad {
-    grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+    grid-template-rows: repeat(2, clamp(50px, 16svh, 72px));
     gap: 8px;
   }
   .number {
