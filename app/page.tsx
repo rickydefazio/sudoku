@@ -14,6 +14,7 @@ import {
   Pencil,
   Play,
   Plus,
+  RotateCcw,
   Settings,
   Undo2,
 } from "lucide-react";
@@ -216,9 +217,20 @@ export default function Sudoku() {
           <section className="win text-center" role="status">
             {lost ? (
               <>
-                <CircleX size={50} className="mx-auto mb-3 text-red-700" />
+                <CircleX size={50} className="mx-auto mb-3 text-red-700 [@media(max-height:800px)]:hidden" />
                 <h2 className="text-3xl font-bold">Game over</h2>
-                <p className="mt-2 mb-6">You made {mistakeLimit} mistakes.</p>
+                <p className="mt-2 mb-5 [@media(max-height:800px)]:my-2">
+                  You made {mistakeLimit} mistakes.
+                </p>
+                <button
+                  className="primary"
+                  onClick={() => {
+                    if (game) void start(game);
+                    setPencil(false);
+                  }}
+                >
+                  <RotateCcw /> Retry puzzle
+                </button>
               </>
             ) : (
               <>
@@ -229,7 +241,14 @@ export default function Sudoku() {
                 </p>
               </>
             )}
-            <button className="primary" onClick={newGame}>
+            <button
+              className={
+                lost
+                  ? "mt-3 flex min-h-11 items-center justify-center gap-2 font-semibold text-blue"
+                  : "primary"
+              }
+              onClick={newGame}
+            >
               <Plus /> New game
             </button>
           </section>

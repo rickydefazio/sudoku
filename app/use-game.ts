@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createGame, hasLost, hintLimit, isComplete, type Game } from "../lib/game";
 import { generator } from "../lib/generator";
-import { levels, type Difficulty } from "../lib/sudoku";
+import { levels, type Difficulty, type SudokuPuzzle } from "../lib/sudoku";
 
 const saveKey = "sudoku.v1";
 const defaults = { timer: true, highlight: true, mistakes: true, remaining: true };
@@ -43,9 +43,10 @@ export function useGame(paused: boolean) {
   const lost = !!game && hasLost(game);
   const finished = lost || (!!game && isComplete(game));
 
-  const start = useCallback(async (difficulty: Difficulty) => {
+  const start = useCallback(async (source: Difficulty | SudokuPuzzle) => {
     try {
-      const next = createGame(await generator.generate(difficulty));
+      const puzzle = typeof source === "string" ? await generator.generate(source) : source;
+      const next = createGame(puzzle);
       elapsed.current = 0;
       setSeconds(0);
       setGame(next);

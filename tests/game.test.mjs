@@ -106,7 +106,7 @@ test('notes toggle, auto-clear only on related squares, and return on undo', asy
   assert.deepEqual(undo(updated), position);
 });
 
-test('the third wrong answer ends the game until a new puzzle starts', async () => {
+test('the third wrong answer ends the game until a fresh attempt starts', async () => {
   const puzzle = await generator.generate('easy');
   const game = createGame(puzzle);
   const correct = game.solution[game.selected];
@@ -129,5 +129,5 @@ test('the third wrong answer ends the game until a new puzzle starts', async () 
   assert.equal(enter(lost, 0), lost);
   assert.equal(undo(lost), lost);
   assert.equal(hint(lost), lost);
-  assert.equal(createGame(puzzle).mistakeCount, 0);
+  assert.deepEqual(createGame(lost), game);
 });
