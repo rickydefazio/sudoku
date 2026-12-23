@@ -1,6 +1,6 @@
 # Sudoku
 
-An ad-free, client-side Sudoku game built with Next.js, React, TypeScript and Tailwind CSS. A new player starts on Easy. One puzzle, up to 100 undo steps, and display preferences are saved in local storage on the current device. Clearing site data clears the saved game.
+An ad-free, client-side Sudoku game built with Next.js, React, TypeScript and Tailwind CSS. A new player starts on Easy. One puzzle, up to 100 undo steps, personal best times by difficulty, and display preferences are saved in local storage on the current device. Clearing site data clears the saved game and records.
 
 ## Development
 

@@ -1,3 +1,4 @@
+import { beatsBest, readBest } from "../lib/records.ts";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -130,4 +131,20 @@ test('the third wrong answer ends the game until a fresh attempt starts', async 
   assert.equal(undo(lost), lost);
   assert.equal(hint(lost), lost);
   assert.deepEqual(createGame(lost), game);
+});
+
+test('personal bests require a first finish or a strictly faster time', () => {
+  assert.equal(beatsBest(180, undefined), true);
+  assert.equal(beatsBest(179, 180), true);
+  assert.equal(beatsBest(180, 180), false);
+  assert.equal(beatsBest(181, 180), false);
+  assert.equal(beatsBest(1, 0), false);
+});
+
+test('missing and invalid records do not prevent a first best', () => {
+  for (const value of [null, '', '-1', '1.5', 'bad', 'Infinity', '9007199254740992']) {
+    assert.equal(readBest(value), undefined);
+  }
+  assert.equal(readBest('0'), 0);
+  assert.equal(readBest('356'), 356);
 });

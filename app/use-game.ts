@@ -1,10 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createGame, hasLost, hintLimit, isComplete, type Game } from "../lib/game";
+import { beatsBest, readBest, type BestTimes } from "../lib/records";
 import { generator } from "../lib/generator";
 import { levels, type Difficulty, type SudokuPuzzle } from "../lib/sudoku";
 import { keepScreenAwake } from "../lib/wake-lock";
 
 const saveKey = "sudoku.v1";
+const bestKey = (difficulty: Difficulty) => `sudoku.best.${difficulty}`;
+
+function loadBests() {
+  const times: BestTimes = {};
+  try {
+    for (const level of levels) times[level] = readBest(localStorage.getItem(bestKey(level)));
+  } catch {
+    // The game can still run in memory when storage is blocked.
+  }
+  return times;
+}
+
 const defaults = {
   timer: true,
   highlight: true,
@@ -25,7 +38,7 @@ function restore(): Save | null {
     const { game, seconds } = data;
     if (
       !levels.includes(game.difficulty) ||
-      !Number.isFinite(seconds) ||
+      !Number.isSafeInteger(seconds) || seconds < 0 ||
       ![game.cells, game.puzzle, game.solution, game.notes].every((a) => a.length === 81) ||
       !game.notes.every(Array.isArray) ||
       !Array.isArray(game.history)
@@ -46,14 +59,34 @@ export function useGame(paused: boolean) {
   const [preferences, setPreferences] = useState(defaults);
   const [error, setError] = useState(false);
   const [canSave, setCanSave] = useState(true);
+  const [bests, setBests] = useState<BestTimes>({});
   const elapsed = useRef(0);
   const lost = !!game && hasLost(game);
   const finished = lost || (!!game && isComplete(game));
+
+  const wonLevel = finished && !lost ? game?.difficulty : undefined;
+  // Keep the pre-game times for comparison throughout the win screen.
+  const previous = wonLevel && bests[wonLevel];
+  const record = !!wonLevel && beatsBest(seconds, previous);
+  const bestTimes = record ? { ...bests, [wonLevel]: seconds } : bests;
+
+  useEffect(() => {
+    if (!wonLevel || !record) return;
+    try {
+      const key = bestKey(wonLevel);
+      if (beatsBest(seconds, readBest(localStorage.getItem(key)))) {
+        localStorage.setItem(key, String(seconds));
+      }
+    } catch {
+      setCanSave(false);
+    }
+  }, [wonLevel, record, seconds]);
 
   const start = useCallback(async (source: Difficulty | SudokuPuzzle) => {
     try {
       const puzzle = typeof source === "string" ? await generator.generate(source) : source;
       const next = createGame(puzzle);
+      setBests(loadBests());
       elapsed.current = 0;
       setSeconds(0);
       setGame(next);
@@ -66,6 +99,7 @@ export function useGame(paused: boolean) {
   useEffect(() => {
     const saved = restore();
     if (saved) {
+      setBests(loadBests());
       elapsed.current = saved.seconds;
       setSeconds(saved.seconds);
       setGame(saved.game);
@@ -109,5 +143,8 @@ export function useGame(paused: boolean) {
     return () => clearInterval(id);
   }, [running]);
 
-  return { game, setGame, preferences, setPreferences, start, seconds, finished, lost, error, canSave };
+  return {
+    game, setGame, preferences, setPreferences, start, seconds, finished, lost, error, canSave,
+    bestTimes, record, previous,
+  };
 }
