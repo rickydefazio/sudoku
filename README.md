@@ -20,6 +20,8 @@ Open the HTTPS site in Safari on the iPhone. Choose Share, then Add to Home Scre
 
 Select a square and then a number. The third wrong answer ends the game. Choose Retry puzzle to start the same puzzle over with a fresh timer and three hints. Undoing or erasing an answer keeps the mistake count. Notes toggles pencil marks, which never count as mistakes. Hint fills the selected square or the next unfinished one. New game and the difficulty button both open the difficulty chooser. Only Start game replaces the current puzzle.
 
+The completion summary shows difficulty, mistakes, and hints used. Your first solve or a faster time sets a personal best for that difficulty. With Show timer enabled, the summary includes your time and personal best, and the difficulty chooser shows your records. Turning it off hides times but still saves records.
+
 With a keyboard, use the arrow keys, digits 1–9, N for notes, Backspace or Delete to erase, and Command-Z or Control-Z to undo.
 
 ## Generator boundary

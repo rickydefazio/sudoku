@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ChartNoAxesColumnIncreasing,
-  Check,
+  CircleCheck,
   CircleX,
   ChevronDown,
   CircleHelp,
@@ -19,7 +19,7 @@ import {
   Trophy,
   Undo2,
 } from "lucide-react";
-import { enter, hint, mistakeLimit, remainingCounts, undo, type Game } from "../lib/game";
+import { enter, hint, hintLimit, mistakeLimit, remainingCounts, undo, type Game } from "../lib/game";
 import { levels, type Difficulty } from "../lib/sudoku";
 import { Board } from "./board";
 import { Dialog } from "./dialog";
@@ -218,7 +218,7 @@ export default function Sudoku() {
         </section>
 
         {finished ? (
-          <section className="win text-center" role="status">
+          <section className={lost ? "win text-center" : "win completion text-center"} role="status">
             {lost ? (
               <>
                 <CircleX size={50} className="mx-auto mb-3 text-red-700 [@media(max-height:800px)]:hidden" />
@@ -237,27 +237,47 @@ export default function Sudoku() {
                 </button>
               </>
             ) : (
-              <>
-                {record ? (
-                  <span className="mx-auto mb-3 grid size-16 place-items-center rounded-full bg-amber-100 text-amber-700">
-                    <Trophy size={36} />
-                  </span>
-                ) : (
-                  <Check size={50} className="mx-auto mb-3 text-blue" />
-                )}
-                <h2 className="text-3xl font-bold">
-                  {record ? previous === undefined ? "First personal best!" : "New personal best!" : "Well done!"}
-                </h2>
-                <p className="mt-2 mb-6">
-                  <span className="capitalize">{game?.difficulty}</span> solved
-                  {preferences.timer && <> in <strong>{time(seconds)}</strong></>}
-                  {preferences.timer && previous !== undefined && (
-                    <span className="mt-1 block text-sm">
-                      {record ? "Previous best" : "Personal best"} {time(previous)}
-                    </span>
-                  )}
-                </p>
-              </>
+              game && (
+                <>
+                  <div className="summary-heading flex items-center justify-center gap-3">
+                    {record ? (
+                      <Trophy className="shrink-0 text-amber-700" size={36} />
+                    ) : (
+                      <CircleCheck className="shrink-0 text-blue" size={36} />
+                    )}
+                    <div className="text-left">
+                      <h2 className="text-xl font-bold">
+                        {record ? previous === undefined ? "First personal best!" : "New personal best!" : "Well done!"}
+                      </h2>
+                      <p className="text-sm font-medium first-letter:uppercase">
+                        {game.difficulty} puzzle solved
+                      </p>
+                    </div>
+                  </div>
+                  <dl className="summary grid grid-cols-2 tabular-nums">
+                    {preferences.timer && (
+                      <>
+                        <div>
+                          <dt>Time</dt>
+                          <dd>{time(seconds)}</dd>
+                        </div>
+                        <div className="text-blue">
+                          <dt>{record && previous !== undefined ? "Previous best" : "Personal best"}</dt>
+                          <dd>{time(previous ?? seconds)}</dd>
+                        </div>
+                      </>
+                    )}
+                    <div>
+                      <dt>Mistakes</dt>
+                      <dd>{game.mistakeCount}</dd>
+                    </div>
+                    <div>
+                      <dt>Hints used</dt>
+                      <dd>{hintLimit - game.hintsLeft}</dd>
+                    </div>
+                  </dl>
+                </>
+              )
             )}
             <button
               className={
