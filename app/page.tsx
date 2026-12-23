@@ -17,7 +17,7 @@ import {
   Settings,
   Undo2,
 } from "lucide-react";
-import { enter, hint, mistakeLimit, remainingCounts, undo } from "../lib/game";
+import { enter, hint, mistakeLimit, remainingCounts, undo, type Game } from "../lib/game";
 import { levels, type Difficulty } from "../lib/sudoku";
 import { Board } from "./board";
 import { Dialog } from "./dialog";
@@ -41,6 +41,24 @@ const titles = {
 function time(seconds: number) {
   const pad = (n: number) => String(n).padStart(2, "0");
   return pad(Math.floor(seconds / 60)) + ":" + pad(seconds % 60);
+}
+
+function PuzzleProgress({ game }: { game: Game }) {
+  const total = game.puzzle.filter((digit) => !digit).length;
+  const solved = game.cells.filter((digit, i) => !game.puzzle[i] && digit === game.solution[i]).length;
+  const percent = Math.round((solved / total) * 100);
+
+  return (
+    <div className="mb-6">
+      <div className="mb-2 flex items-center justify-between font-semibold">
+        <span>{solved} of {total} squares solved</span>
+        <span className="text-blue">{percent}%</span>
+      </div>
+      <div className="h-2.5 overflow-hidden rounded-full bg-blue/10" aria-hidden="true">
+        <div className="h-full rounded-full bg-blue" style={{ width: `${percent}%` }} />
+      </div>
+    </div>
+  );
 }
 
 export default function Sudoku() {
@@ -350,9 +368,12 @@ export default function Sudoku() {
             </>
           )}
           {panel === "pause" && (
-            <button className="primary" onClick={close}>
-              <Play size={21} /> Resume
-            </button>
+            <>
+              {game && <PuzzleProgress game={game} />}
+              <button className="primary" onClick={close}>
+                <Play size={21} /> Resume
+              </button>
+            </>
           )}
         </Dialog>
       )}
