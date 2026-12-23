@@ -38,7 +38,7 @@ export async function playSound(sound: Sound | undefined, preferences: typeof so
     // Never replay a backlog after an interruption, a mute, or a newer move.
     if (id !== request || document.hidden || audio.state !== "running" || performance.now() - now > 250) return;
 
-    // Let both notes of a reward ring through a quick jump to the next cell.
+    // Let the reward notes ring through a quick jump to the next cell.
     if (tap) tapsAfter = now + 65;
     if (sound === "group" || sound === "hint") tapsAfter = now + 260;
     const start = audio.currentTime;
@@ -64,7 +64,7 @@ function synthesize(audio: AudioContext, out: GainNode, sound: Sound, start: num
     return gain;
   }
 
-  function tone(hz: number, level: number, length: number, delay = 0, attack = 0.003) {
+  function tone(hz: number, level: number, length: number, delay: number, attack: number) {
     const at = start + delay;
     const voice = audio.createOscillator();
     voice.frequency.value = hz;
@@ -86,65 +86,59 @@ function synthesize(audio: AudioContext, out: GainNode, sound: Sound, start: num
     noise.start(start);
   }
 
-  // A soft fundamental with shorter, quieter upper partials, like a struck tine.
-  function chime(hz: number, delay: number, level: number, length: number) {
-    tone(hz, level * 0.84, length, delay, 0.014);
-    tone(hz * 2, level * 0.13, length * 0.65, delay, 0.008);
-    tone(hz * 3.01, level * 0.04, length * 0.38, delay, 0.005);
+  // Two closely spaced tones shimmer beneath a short, higher glass resonance.
+  function glass(hz: number, delay: number, level: number, length: number) {
+    tone(hz, level * 0.78, length, delay, 0.009);
+    tone(hz * 1.006, level * 0.21, length * 0.85, delay, 0.012);
+    tone(hz * 2.71, level * 0.09, length * 0.52, delay, 0.006);
+  }
+
+  function melody(notes: number[], step: number, level: number, length: number) {
+    notes.forEach((hz, i) => glass(hz, step * i, level * (1 - 0.071 * i), length));
   }
 
   // Vary frequent gestures slightly, while keeping the melodies in tune.
   const pitch = 0.95 + Math.random() * 0.1;
   switch (sound) {
     case "select":
-      tone(365 * pitch, 0.072, 0.058, 0, 0.004);
-      grain(940 * pitch, 0.15, 0.052);
+      glass(740 * pitch, 0, 0.055, 0.132);
       break;
     case "correct":
-      tone(518 * pitch, 0.14, 0.098);
-      tone(1245 * pitch, 0.056, 0.053);
-      tone(775 * pitch, 0.042, 0.06);
-      grain(1450 * pitch, 0.18, 0.044);
+      glass(660 * pitch, 0, 0.109, 0.221);
+      grain(1540, 0.089, 0.035);
       break;
     case "incorrect":
-      tone(196 * pitch, 0.145, 0.24, 0, 0.012);
-      tone(392 * pitch, 0.053, 0.14, 0, 0.008);
+      glass(392, 0, 0.073, 0.175);
+      glass(293.66, 0.082, 0.097, 0.252);
       break;
     case "toggle":
-      grain(1880 * pitch, 0.2, 0.086, 0.006);
-      tone(880 * pitch, 0.046, 0.056);
+      glass(987 * pitch, 0, 0.063, 0.152);
       break;
     case "note":
-      grain(2150 * pitch, 0.112, 0.056, 0.004);
-      tone(1130 * pitch, 0.032, 0.038);
+      glass(1174 * pitch, 0, 0.033, 0.08);
       break;
     case "brush":
-      grain(1000 * pitch, 0.21, 0.18, 0.032);
+      grain(2040, 0.121, 0.223, 0.037);
+      grain(950, 0.098, 0.28, 0.091);
       break;
     case "preview":
-      chime(523.25, 0, 0.135, 0.38);
+      glass(659.25, 0, 0.118, 0.43);
       break;
     case "hint":
-      chime(659.25, 0, 0.135, 0.55);
+      melody([523.25, 783.99], 0.044, 0.095, 0.52);
       break;
     case "group":
-      chime(523.25, 0, 0.115, 0.42);
-      chime(783.99, 0.105, 0.09, 0.52);
+      melody([659.25, 783.99, 987.77], 0.09, 0.079, 0.62);
       break;
     case "win":
+      melody([523.25, 659.25, 783.99, 1046.5], 0.143, 0.11, 0.76);
+      break;
     case "record":
-      chime(392, 0, 0.14, 0.62);
-      chime(523.25, 0.15, 0.125, 0.66);
-      chime(659.25, 0.31, 0.115, 0.8);
-      if (sound === "record") {
-        chime(783.99, 0.49, 0.09, 0.85);
-        chime(261.63, 0.49, 0.12, 0.92);
-      }
+      melody([523.25, 659.25, 783.99, 1046.5, 1318.51], 0.163, 0.105, 0.92);
+      glass(261.625, 4 * 0.163, 0.088, 0.92);
       break;
     case "loss":
-      chime(392, 0, 0.115, 0.55);
-      chime(329.63, 0.19, 0.105, 0.58);
-      chime(261.63, 0.39, 0.115, 0.75);
+      melody([587.33, 440, 392], 0.186, 0.097, 0.72);
       break;
   }
 }

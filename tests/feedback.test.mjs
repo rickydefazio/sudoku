@@ -13,9 +13,11 @@ function board(open = solution.map((_, i) => i)) {
   return createGame({ difficulty: "easy", puzzle, solution });
 }
 
-test("older saves get quiet audio and explicit mute and volume survive a round trip", () => {
-  assert.deepEqual(soundPreferences(), { sound: true, volume: 35 });
+test("sound defaults to full volume and preserves saved levels and mute", () => {
+  assert.deepEqual(soundPreferences(), { sound: true, volume: 100 });
   assert.deepEqual(soundPreferences({ timer: false }), soundDefaults);
+  assert.deepEqual(soundPreferences({ sound: false }), { sound: false, volume: 100 });
+  assert.deepEqual(soundPreferences({ volume: 35 }), { sound: true, volume: 35 });
   for (const volume of [0, 38, 100]) {
     const saved = { sound: false, volume };
     assert.deepEqual(soundPreferences(JSON.parse(JSON.stringify(saved))), saved);
