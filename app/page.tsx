@@ -31,6 +31,7 @@ const options = {
   mistakes: "Highlight mistakes",
   remaining: "Show remaining counts",
   timer: "Show timer",
+  keepAwake: "Keep screen awake",
 };
 const titles = {
   new: "New game",
@@ -373,10 +374,14 @@ export default function Sudoku() {
                   className="flex min-h-14 cursor-pointer items-center justify-between gap-3"
                 >
                   {options[key]}
+                  {key === "keepAwake" && !navigator.wakeLock && (
+                    <span className="text-sm">Unavailable in this browser</span>
+                  )}
                   <input
                     type="checkbox"
                     className="size-6 accent-blue"
                     checked={preferences[key]}
+                    disabled={key === "keepAwake" && !navigator.wakeLock}
                     onChange={() => setPreferences({ ...preferences, [key]: !preferences[key] })}
                   />
                 </label>
