@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ChartNoAxesColumnIncreasing,
   CircleCheck,
-  Trophy,
   CircleX,
   ChevronDown,
   CircleHelp,
@@ -17,6 +16,7 @@ import {
   Plus,
   RotateCcw,
   Settings,
+  Trophy,
   Undo2,
 } from "lucide-react";
 import { enter, hint, hintLimit, mistakeLimit, remainingCounts, undo, type Game } from "../lib/game";
@@ -32,6 +32,7 @@ const options = {
   mistakes: "Highlight mistakes",
   remaining: "Show remaining counts",
   timer: "Show timer",
+  keepAwake: "Keep screen awake",
 };
 const titles = {
   new: "New game",
@@ -67,8 +68,10 @@ export default function Sudoku() {
   const [panel, setPanel] = useState<keyof typeof titles | null>(null);
   const [level, setLevel] = useState<Difficulty>("easy");
   const [pencil, setPencil] = useState(false);
-  const { game, setGame, start, finished, lost, seconds, best, preferences, setPreferences, error, canSave } =
-    useGame(!!panel);
+  const {
+    game, setGame, start, finished, lost, seconds, preferences, setPreferences, error, canSave,
+    bestTimes, record, previous,
+  } = useGame(!!panel);
   const counts = useMemo(
     () => (preferences.remaining && game ? remainingCounts(game) : null),
     [preferences.remaining, game],
@@ -237,25 +240,33 @@ export default function Sudoku() {
               game && (
                 <>
                   <div className="summary-heading flex items-center justify-center gap-3">
-                    <CircleCheck className="text-blue" size={36} />
+                    {record ? (
+                      <Trophy className="shrink-0 text-amber-700" size={36} />
+                    ) : (
+                      <CircleCheck className="shrink-0 text-blue" size={36} />
+                    )}
                     <div className="text-left">
-                      <h2 className="text-2xl font-bold">Well done!</h2>
+                      <h2 className="text-xl font-bold">
+                        {record ? previous === undefined ? "First personal best!" : "New personal best!" : "Well done!"}
+                      </h2>
                       <p className="text-sm font-medium first-letter:uppercase">
                         {game.difficulty} puzzle solved
                       </p>
                     </div>
                   </div>
                   <dl className="summary grid grid-cols-2 tabular-nums">
-                    <div>
-                      <dt>Time</dt>
-                      <dd>{time(seconds)}</dd>
-                    </div>
-                    <div className="text-blue">
-                      <dt className="flex items-center justify-center gap-1">
-                        <Trophy size={16} /> Personal best
-                      </dt>
-                      <dd>{time(best ?? seconds)}</dd>
-                    </div>
+                    {preferences.timer && (
+                      <>
+                        <div>
+                          <dt>Time</dt>
+                          <dd>{time(seconds)}</dd>
+                        </div>
+                        <div className="text-blue">
+                          <dt>{record && previous !== undefined ? "Previous best" : "Personal best"}</dt>
+                          <dd>{time(previous ?? seconds)}</dd>
+                        </div>
+                      </>
+                    )}
                     <div>
                       <dt>Mistakes</dt>
                       <dd>{game.mistakeCount}</dd>
@@ -346,6 +357,11 @@ export default function Sudoku() {
                     className="choice rounded-xl border py-3 font-semibold capitalize"
                   >
                     {d}
+                    {preferences.timer && bestTimes[d] !== undefined && (
+                      <span className="mt-1 flex items-center justify-center gap-1 text-sm font-medium normal-case tabular-nums">
+                        <Trophy size={14} aria-hidden="true" /> Best {time(bestTimes[d])}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
@@ -400,10 +416,14 @@ export default function Sudoku() {
                   className="flex min-h-14 cursor-pointer items-center justify-between gap-3"
                 >
                   {options[key]}
+                  {key === "keepAwake" && !navigator.wakeLock && (
+                    <span className="text-sm">Unavailable in this browser</span>
+                  )}
                   <input
                     type="checkbox"
                     className="size-6 accent-blue"
                     checked={preferences[key]}
+                    disabled={key === "keepAwake" && !navigator.wakeLock}
                     onChange={() => setPreferences({ ...preferences, [key]: !preferences[key] })}
                   />
                 </label>

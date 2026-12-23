@@ -1,14 +1,32 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createGame, hasLost, hintLimit, isComplete, type Game } from "../lib/game";
+import { beatsBest, readBest, type BestTimes } from "../lib/records";
 import { generator } from "../lib/generator";
 import { levels, type Difficulty, type SudokuPuzzle } from "../lib/sudoku";
+import { keepScreenAwake } from "../lib/wake-lock";
 
 const saveKey = "sudoku.v1";
-const defaults = { timer: true, highlight: true, mistakes: true, remaining: true };
+const bestKey = (difficulty: Difficulty) => `sudoku.best.${difficulty}`;
+
+function loadBests() {
+  const times: BestTimes = {};
+  try {
+    for (const level of levels) times[level] = readBest(localStorage.getItem(bestKey(level)));
+  } catch {
+    // The game can still run in memory when storage is blocked.
+  }
+  return times;
+}
+
+const defaults = {
+  timer: true,
+  highlight: true,
+  mistakes: true,
+  remaining: true,
+  keepAwake: false,
+};
 type Preferences = typeof defaults;
-type BestTimes = Partial<Record<Difficulty, number>>;
 interface Save {
-  bestTimes?: BestTimes;
   game: Game;
   seconds: number;
   preferences: Preferences;
@@ -38,23 +56,37 @@ function restore(): Save | null {
 export function useGame(paused: boolean) {
   const [game, setGame] = useState<Game>();
   const [seconds, setSeconds] = useState(0);
-  const [bestTimes, setBestTimes] = useState<BestTimes>({});
   const [preferences, setPreferences] = useState(defaults);
   const [error, setError] = useState(false);
   const [canSave, setCanSave] = useState(true);
+  const [bests, setBests] = useState<BestTimes>({});
   const elapsed = useRef(0);
   const lost = !!game && hasLost(game);
-  const won = game && !lost && isComplete(game);
-  const finished = lost || !!won;
-  const best = game && bestTimes[game.difficulty];
-  if (won && (best === undefined || !Number.isSafeInteger(best) || best < 0 || seconds < best)) {
-    setBestTimes({ ...bestTimes, [game.difficulty]: seconds });
-  }
+  const finished = lost || (!!game && isComplete(game));
+
+  const wonLevel = finished && !lost ? game?.difficulty : undefined;
+  // Keep the pre-game times for comparison throughout the win screen.
+  const previous = wonLevel && bests[wonLevel];
+  const record = !!wonLevel && beatsBest(seconds, previous);
+  const bestTimes = record ? { ...bests, [wonLevel]: seconds } : bests;
+
+  useEffect(() => {
+    if (!wonLevel || !record) return;
+    try {
+      const key = bestKey(wonLevel);
+      if (beatsBest(seconds, readBest(localStorage.getItem(key)))) {
+        localStorage.setItem(key, String(seconds));
+      }
+    } catch {
+      setCanSave(false);
+    }
+  }, [wonLevel, record, seconds]);
 
   const start = useCallback(async (source: Difficulty | SudokuPuzzle) => {
     try {
       const puzzle = typeof source === "string" ? await generator.generate(source) : source;
       const next = createGame(puzzle);
+      setBests(loadBests());
       elapsed.current = 0;
       setSeconds(0);
       setGame(next);
@@ -67,10 +99,10 @@ export function useGame(paused: boolean) {
   useEffect(() => {
     const saved = restore();
     if (saved) {
+      setBests(loadBests());
       elapsed.current = saved.seconds;
       setSeconds(saved.seconds);
       setGame(saved.game);
-      setBestTimes(saved.bestTimes ?? {});
       setPreferences({ ...defaults, ...saved.preferences });
     } else {
       void start("easy");
@@ -83,7 +115,7 @@ export function useGame(paused: boolean) {
       try {
         localStorage.setItem(
           saveKey,
-          JSON.stringify({ game, seconds: elapsed.current, preferences, bestTimes }),
+          JSON.stringify({ game, seconds: elapsed.current, preferences }),
         );
       } catch {
         setCanSave(false);
@@ -96,9 +128,13 @@ export function useGame(paused: boolean) {
       window.removeEventListener("pagehide", save);
       document.removeEventListener("visibilitychange", save);
     };
-  }, [game, preferences, bestTimes]);
+  }, [game, preferences]);
 
   const running = !!game && !paused && !finished;
+  useEffect(() => {
+    if (running && preferences.keepAwake) return keepScreenAwake(document, navigator.wakeLock);
+  }, [running, preferences.keepAwake]);
+
   useEffect(() => {
     if (!running) return;
     const id = window.setInterval(() => {
@@ -107,5 +143,8 @@ export function useGame(paused: boolean) {
     return () => clearInterval(id);
   }, [running]);
 
-  return { game, setGame, preferences, setPreferences, start, seconds, best, finished, lost, error, canSave };
+  return {
+    game, setGame, preferences, setPreferences, start, seconds, finished, lost, error, canSave,
+    bestTimes, record, previous,
+  };
 }

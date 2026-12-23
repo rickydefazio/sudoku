@@ -327,16 +327,10 @@ dialog .icon-button {
   box-shadow: var(--shadow);
 }
 .summary {
-  container-type: inline-size;
   margin: 18px 0;
   row-gap: 16px;
   font-size: 14px;
   font-weight: 500;
-}
-@container (max-width: 236px) {
-  .summary svg {
-    display: none;
-  }
 }
 .summary > div:nth-child(even) {
   border-left: 1px solid #d6e2f1;
