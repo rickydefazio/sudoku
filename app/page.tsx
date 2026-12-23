@@ -16,6 +16,7 @@ import {
   Plus,
   RotateCcw,
   Settings,
+  Trophy,
   Undo2,
 } from "lucide-react";
 import { enter, hint, mistakeLimit, remainingCounts, undo, type Game } from "../lib/game";
@@ -66,8 +67,10 @@ export default function Sudoku() {
   const [panel, setPanel] = useState<keyof typeof titles | null>(null);
   const [level, setLevel] = useState<Difficulty>("easy");
   const [pencil, setPencil] = useState(false);
-  const { game, setGame, start, finished, lost, seconds, preferences, setPreferences, error, canSave } =
-    useGame(!!panel);
+  const {
+    game, setGame, start, finished, lost, seconds, preferences, setPreferences, error, canSave,
+    bestTimes, record, previous,
+  } = useGame(!!panel);
   const counts = useMemo(
     () => (preferences.remaining && game ? remainingCounts(game) : null),
     [preferences.remaining, game],
@@ -234,10 +237,24 @@ export default function Sudoku() {
               </>
             ) : (
               <>
-                <Check size={50} className="mx-auto mb-3 text-blue" />
-                <h2 className="text-3xl font-bold">Well done!</h2>
+                {record ? (
+                  <span className="mx-auto mb-3 grid size-16 place-items-center rounded-full bg-amber-100 text-amber-700">
+                    <Trophy size={36} />
+                  </span>
+                ) : (
+                  <Check size={50} className="mx-auto mb-3 text-blue" />
+                )}
+                <h2 className="text-3xl font-bold">
+                  {record ? previous === undefined ? "First personal best!" : "New personal best!" : "Well done!"}
+                </h2>
                 <p className="mt-2 mb-6">
-                  Puzzle solved{preferences.timer && " in " + time(seconds)}.
+                  <span className="capitalize">{game?.difficulty}</span> solved
+                  {preferences.timer && <> in <strong>{time(seconds)}</strong></>}
+                  {preferences.timer && previous !== undefined && (
+                    <span className="mt-1 block text-sm">
+                      {record ? "Previous best" : "Personal best"} {time(previous)}
+                    </span>
+                  )}
                 </p>
               </>
             )}
@@ -319,6 +336,11 @@ export default function Sudoku() {
                     className="choice rounded-xl border py-3 font-semibold capitalize"
                   >
                     {d}
+                    {preferences.timer && bestTimes[d] !== undefined && (
+                      <span className="mt-1 flex items-center justify-center gap-1 text-sm font-medium normal-case tabular-nums">
+                        <Trophy size={14} aria-hidden="true" /> Best {time(bestTimes[d])}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
