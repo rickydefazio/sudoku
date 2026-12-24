@@ -44,6 +44,7 @@ const titles = {
   help: "How to play",
   settings: "Settings",
   statistics: "Statistics",
+  reset: "Reset statistics?",
 };
 
 function time(seconds: number) {
@@ -146,7 +147,7 @@ export default function Sudoku() {
   const [pencil, setPencil] = useState(false);
   const {
     game, move, start, finished, lost, seconds, preferences, setPreferences, error, canSave,
-    bestTimes, record, previous, statistics,
+    bestTimes, record, previous, statistics, resetStatistics,
   } = useGame(!!panel);
   const counts = useMemo(
     () => (preferences.remaining && game ? remainingCounts(game) : null),
@@ -440,7 +441,7 @@ export default function Sudoku() {
         </button>
       )}
       {panel && (
-        <Dialog title={titles[panel]} close={close}>
+        <Dialog key={panel} title={titles[panel]} close={close}>
           {panel === "new" && (
             <>
               <p>Choose a difficulty.</p>
@@ -514,6 +515,34 @@ export default function Sudoku() {
                 Average time includes wins only.
               </p>
               <button className="primary" onClick={close}>Done</button>
+              {statistics.played > 0 && (
+                <button
+                  className="mt-2 min-h-11 w-full font-semibold text-red-700"
+                  onClick={() => setPanel("reset")}
+                >
+                  Reset
+                </button>
+              )}
+            </>
+          )}
+          {panel === "reset" && (
+            <>
+              <p className="mb-5">
+                This permanently clears statistics for all difficulties on this device.
+                Your current puzzle, best times, and settings will stay the same.
+              </p>
+              <button className="primary" onClick={() => setPanel("statistics")}>
+                Cancel
+              </button>
+              <button
+                className="mt-2 min-h-11 w-full font-semibold text-red-700"
+                onClick={() => {
+                  resetStatistics();
+                  setPanel("statistics");
+                }}
+              >
+                Confirm reset
+              </button>
             </>
           )}
           {panel === "settings" && (

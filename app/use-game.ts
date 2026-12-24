@@ -8,6 +8,7 @@ import {
   includeResult,
   isComplete,
   readStatistics,
+  resetBoardResult,
   type Game,
   type Statistics,
 } from "../lib/game";
@@ -100,14 +101,23 @@ export function useGame(paused: boolean) {
 
   const statistics = game ? includeResult(previousGames, game, seconds) : previousGames;
 
+  // A reset can happen while the next puzzle is being generated.
+  const pendingTotals = useRef(emptyStatistics);
+  function resetStatistics() {
+    pendingTotals.current = emptyStatistics;
+    setPreviousGames(emptyStatistics);
+    if (game) setGame(resetBoardResult(game));
+  }
+
   const load = useCallback(async (source: Difficulty | SudokuPuzzle, previous: Statistics) => {
+    pendingTotals.current = previous;
     try {
       const puzzle = typeof source === "string" ? await generator.generate(source) : source;
       const next = createGame(puzzle);
       setBests(loadBests());
       elapsed.current = 0;
       setSeconds(0);
-      setPreviousGames(previous);
+      setPreviousGames(pendingTotals.current);
       setGame(next);
       setError(false);
     } catch {
@@ -154,7 +164,11 @@ export function useGame(paused: boolean) {
     return load(source, statistics);
   }
 
-  const lastSave = useRef<{ history: Game["history"]; preferences: Preferences } | null>(null);
+  const lastSave = useRef<{
+    history: Game["history"];
+    preferences: Preferences;
+    previousGames: Statistics;
+  } | null>(null);
   useEffect(() => {
     if (!game) return;
     const { history } = game;
@@ -166,14 +180,19 @@ export function useGame(paused: boolean) {
           saveKey,
           JSON.stringify({ game, seconds: elapsed.current, preferences, previousGames }),
         );
-        lastSave.current = { history, preferences };
+        lastSave.current = { history, preferences, previousGames };
       } catch {
         setCanSave(false);
       }
     }
     // Moves replace history. Coalesce selection changes while saving moves immediately.
     const previous = lastSave.current;
-    if (previous?.history === history && previous.preferences === preferences) {
+    if (
+      previous?.history === history &&
+      previous.preferences === preferences &&
+      previous.previousGames === previousGames &&
+      !game.resultExcluded
+    ) {
       pending = window.setTimeout(save, 200);
     } else {
       save();
@@ -202,6 +221,6 @@ export function useGame(paused: boolean) {
 
   return {
     game, move, preferences, setPreferences, start, seconds, finished, lost, error, canSave,
-    bestTimes, record, previous, statistics,
+    bestTimes, record, previous, statistics, resetStatistics,
   };
 }
