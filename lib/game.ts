@@ -9,6 +9,7 @@ interface Position {
 }
 
 export interface Game extends SudokuPuzzle, Position {
+  resultExcluded?: boolean;
   mistakeCount: number;
   hintsLeft: number;
   selected: number;
@@ -127,7 +128,13 @@ export function readStatistics(value?: Statistics): Statistics {
     : emptyStatistics;
 }
 
+// A finished board normally contributes its result on every reload.
+export function resetBoardResult(game: Game): Game {
+  return hasLost(game) || isComplete(game) ? { ...game, resultExcluded: true } : game;
+}
+
 export function includeResult(previous: Statistics, game: Game, seconds: number): Statistics {
+  if (game.resultExcluded) return previous;
   if (hasLost(game)) return { ...previous, played: previous.played + 1 };
   if (!isComplete(game)) return previous;
   return {
