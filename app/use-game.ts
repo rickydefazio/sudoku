@@ -71,6 +71,7 @@ function restore(): Save | null {
 
 export function useGame(paused: boolean) {
   const [game, setGame] = useState<Game>();
+  const [victory, setVictory] = useState<"win" | "record">();
   const [seconds, setSeconds] = useState(0);
   const [preferences, setPreferences] = useState(defaults);
   const [error, setError] = useState(false);
@@ -118,6 +119,7 @@ export function useGame(paused: boolean) {
       elapsed.current = 0;
       setSeconds(0);
       setPreviousGames(pendingTotals.current);
+      setVictory(undefined);
       setGame(next);
       setError(false);
     } catch {
@@ -156,7 +158,9 @@ export function useGame(paused: boolean) {
     if (!game || next === game) return;
     setGame(next);
     if (!finished) {
-      void playSound(moveSound(game, next, action, seconds, bests[game.difficulty]), preferences);
+      const cue = moveSound(game, next, action, seconds, bests[game.difficulty]);
+      if (cue === "win" || cue === "record") setVictory(cue);
+      void playSound(cue, preferences);
     }
   }
 
@@ -221,6 +225,6 @@ export function useGame(paused: boolean) {
 
   return {
     game, move, preferences, setPreferences, start, seconds, finished, lost, error, canSave,
-    bestTimes, record, previous, statistics, resetStatistics,
+    bestTimes, record, victory, previous, statistics, resetStatistics,
   };
 }

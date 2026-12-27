@@ -24,7 +24,7 @@ import {
 import { enter, hint, hintLimit, mistakeLimit, remainingCounts, undo, type Game, type Statistics } from "../lib/game";
 import { playSound, silence } from "../lib/sound";
 import { levels, type Difficulty } from "../lib/sudoku";
-import { Board } from "./board";
+import { Board, Confetti } from "./board";
 import { Dialog } from "./dialog";
 import { UpdateBanner } from "./update-banner";
 import { useGame } from "./use-game";
@@ -147,7 +147,7 @@ export default function Sudoku() {
   const [pencil, setPencil] = useState(false);
   const {
     game, move, start, finished, lost, seconds, preferences, setPreferences, error, canSave,
-    bestTimes, record, previous, statistics, resetStatistics,
+    bestTimes, record, victory, previous, statistics, resetStatistics,
   } = useGame(!!panel);
   const counts = useMemo(
     () => (preferences.remaining && game ? remainingCounts(game) : null),
@@ -299,11 +299,13 @@ export default function Sudoku() {
             )}
           </div>
         </div>
-        <section inert={lost} className="puzzle relative" aria-label="Puzzle">
+        <section inert={lost} data-victory={victory} className="puzzle relative" aria-label="Puzzle">
           {game ? (
             <Board
               game={game}
               {...preferences}
+              solved={finished && !lost}
+              victory={victory}
               select={select}
             />
           ) : (
@@ -311,6 +313,7 @@ export default function Sudoku() {
               {error ? "Couldn’t load puzzle" : "Loading…"}
             </div>
           )}
+          {victory && <Confetti />}
           {panel === "pause" && <div className="absolute inset-0 rounded-xl bg-white" />}
         </section>
 
