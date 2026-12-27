@@ -363,7 +363,7 @@ export default function Sudoku() {
                         </div>
                         <div className="text-blue">
                           <dt>{record && previous !== undefined ? "Previous best" : "Personal best"}</dt>
-                          <dd>{time(previous ?? seconds)}</dd>
+                          <dd>{game.resultExcluded ? "—" : time(previous ?? seconds)}</dd>
                         </div>
                       </>
                     )}
@@ -518,7 +518,7 @@ export default function Sudoku() {
                 Average time includes wins only.
               </p>
               <button className="primary" onClick={close}>Done</button>
-              {statistics.played > 0 && (
+              {(statistics.played > 0 || levels.some((level) => bestTimes[level] !== undefined)) && (
                 <button
                   className="mt-2 min-h-11 w-full font-semibold text-red-700"
                   onClick={() => setPanel("reset")}
@@ -531,8 +531,8 @@ export default function Sudoku() {
           {panel === "reset" && (
             <>
               <p className="mb-5">
-                This permanently clears statistics for all difficulties on this device.
-                Your current puzzle, best times, and settings will stay the same.
+                This permanently clears statistics and personal bests for all difficulties on this device.
+                Your current puzzle and settings will stay the same.
               </p>
               <button className="primary" onClick={() => setPanel("statistics")}>
                 Cancel

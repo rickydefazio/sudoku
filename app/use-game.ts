@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { beatsBest, readBest, type BestTimes } from "../lib/records";
+import { beatsBest, bestKey, clearBests, readBest, type BestTimes } from "../lib/records";
 import {
   createGame,
   emptyStatistics,
@@ -19,7 +19,6 @@ import { levels, type Difficulty, type SudokuPuzzle } from "../lib/sudoku";
 import { keepScreenAwake } from "../lib/wake-lock";
 
 const saveKey = "sudoku.v1";
-const bestKey = (difficulty: Difficulty) => `sudoku.best.${difficulty}`;
 
 function loadBests() {
   const times: BestTimes = {};
@@ -82,7 +81,7 @@ export function useGame(paused: boolean) {
   const lost = !!game && hasLost(game);
   const finished = lost || (!!game && isComplete(game));
 
-  const wonLevel = finished && !lost ? game?.difficulty : undefined;
+  const wonLevel = finished && !lost && !game?.resultExcluded ? game?.difficulty : undefined;
   // Keep the pre-game times for comparison throughout the win screen.
   const previous = wonLevel && bests[wonLevel];
   const record = !!wonLevel && beatsBest(seconds, previous);
@@ -108,6 +107,12 @@ export function useGame(paused: boolean) {
     pendingTotals.current = emptyStatistics;
     setPreviousGames(emptyStatistics);
     if (game) setGame(resetBoardResult(game));
+    setBests({});
+    try {
+      clearBests(localStorage);
+    } catch {
+      setCanSave(false);
+    }
   }
 
   const load = useCallback(async (source: Difficulty | SudokuPuzzle, previous: Statistics) => {
