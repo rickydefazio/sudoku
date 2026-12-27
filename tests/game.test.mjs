@@ -1,4 +1,4 @@
-import { beatsBest, readBest } from "../lib/records.ts";
+import { beatsBest, clearBests, readBest } from "../lib/records.ts";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -131,6 +131,13 @@ test('the third wrong answer ends the game until a fresh attempt starts', async 
   assert.equal(undo(lost), lost);
   assert.equal(hint(lost), lost);
   assert.deepEqual(createGame(lost), game);
+});
+
+test('reset clears every difficulty’s best without removing the saved game', () => {
+  const saved = new Map([['sudoku.v1', 'game']]);
+  for (const level of levels) saved.set(`sudoku.best.${level}`, '90');
+  clearBests({ removeItem: key => saved.delete(key) });
+  assert.deepEqual([...saved], [['sudoku.v1', 'game']]);
 });
 
 test('personal bests require a first finish or a strictly faster time', () => {
