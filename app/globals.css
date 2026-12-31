@@ -813,3 +813,188 @@ header {
     transform: translateY(55cqw);
   }
 }
+
+@font-face {
+  font-family: Teko;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../node_modules/@fontsource/teko/files/teko-latin-700-normal.woff2") format("woff2");
+}
+
+body:has([data-theme="bills"]) {
+  background: #03112b;
+}
+body:has([data-theme="bills"])::before {
+  background: linear-gradient(#00122d70, #00194322 35%, #00103088),
+    url(/orchard-park.webp) center / 100% 100% no-repeat;
+}
+[data-theme="bills"] {
+  --color-blue: #003eaa;
+  --rule: #00265d;
+  --jersey: Teko, sans-serif;
+  --panel: linear-gradient(#102d59f7, #041328fa);
+  --rim: 1px solid #91c5ff88;
+  --red: #ed1744;
+
+  & h1 {
+    font: italic 700 clamp(19px, min(10cqw, 18cqw - 28px), 52px)/0.8 var(--jersey);
+    color: white;
+    text-transform: uppercase;
+    letter-spacing: .02em;
+    gap: .22em;
+    text-shadow: 0 3px #00338d, 0 3px 9px #001230;
+    filter: drop-shadow(0 2px 6px #00102c);
+  }
+  & h1 small {
+    display: block;
+    font: 900 .27em/1.5 var(--font-sans);
+    letter-spacing: .125em;
+    margin-bottom: .32em;
+  }
+  & header .icon-button, & .pause, & .actions .action, & .keypad-erase {
+    color: white;
+    background: var(--panel);
+    border: var(--rim);
+    box-shadow: 0 3px 6px #00133577;
+  }
+  & .status {
+    background: var(--panel);
+    color: white;
+    border: var(--rim);
+    border-radius: 10px;
+    box-shadow: 0 4px 12px #0005;
+    padding-right: 5px;
+  }
+  & .level {
+    background: linear-gradient(110deg,#0755c8,#00338d);
+    color: white;
+    align-self: stretch;
+    height: auto;
+    min-height: 48px;
+    border-radius: 9px 0 0 9px;
+    border-right: 4px solid var(--red);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    font-weight: 900;
+  }
+  & .level svg { color: white; }
+  & .timer > svg { display: none; }
+  & .status .tabular-nums {
+    text-align: center;
+    font: 700 26px/.88 var(--jersey);
+    padding-top: 4px;
+    letter-spacing: .045em;
+  }
+  & .status .tabular-nums span {
+    display: block;
+    color: #badaff;
+    font: 800 10px/1.5 var(--font-sans);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+  }
+  & .timer .tabular-nums { color: #ffcf57; }
+  & .pause { width: 36px; height: 36px; border-radius: 8px; }
+  & .board {
+    box-shadow: 0 0 0 2px white, 0 0 0 4px #de1037, 0 10px 24px #0008;
+  }
+  & .cell.selected { box-shadow: inset 0 0 0 3px #0044bf; }
+  & .actions .action {
+    border-radius: 10px;
+    padding: 5px 0;
+    flex: 1;
+  }
+  & .actions { gap: 8px; }
+  & .action .round { color: inherit; background: transparent; box-shadow: none; }
+  & .actions .action:disabled { color: #9baec8; }
+  & .actions .action[aria-pressed="true"] { background: #b80a32; }
+  & .number {
+    background: linear-gradient(155deg, #0958cf, #00338d 80%);
+    border: var(--rim);
+    border-radius: 10px;
+    box-shadow: 0 3px #001b52, 0 6px 8px #0005;
+    color: white;
+    font-family: var(--jersey);
+    font-size: clamp(34px, calc(var(--size) * .1), 56px);
+    font-weight: 700;
+    text-shadow: 0 2px #001943;
+    padding-top: .11em;
+  }
+  & .number::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 5px;
+    height: 3px;
+    background: var(--red);
+    box-shadow: 0 -2px white;
+  }
+  & .remaining {
+    font: 800 12px var(--font-sans);
+    text-shadow: none;
+    background: white;
+  }
+  & .keypad[data-notes="true"] .number { background: #092044; }
+  & .win {
+    background: #f6faff;
+    border-radius: 16px;
+    padding: 14px;
+  }
+  & .touchdown {
+    font: italic 700 32px/1 var(--jersey);
+    color: #ba0b31;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+}
+@container (max-width: 290px) {
+  [data-theme="bills"] header .icon-button { width: 38px; height: 38px; }
+  [data-theme="bills"] h1 { font-size: 22px; }
+}
+.endzone {
+  margin: 3svh auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: white;
+  text-shadow: 0 1px 4px #00112e;
+  font-size: 11px;
+  letter-spacing: .22em;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.endzone::before, .endzone::after {
+  content: "";
+  width: 42px;
+  height: 4px;
+  background: #eb1241;
+  box-shadow: 0 -2px white;
+  transform: skew(-32deg);
+}
+@media (max-height: 780px) {
+  .endzone { display: none; }
+}
+@media (orientation: portrait) {
+  body:has([data-theme="bills"])::before {
+    background:
+      linear-gradient(#001233bb, transparent 10%, #00133744 49%, #001230a8 83%, #03112b 94%),
+      url(/orchard-park.webp) center -6svh / 100% 100% no-repeat;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flurries {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: radial-gradient(circle, #fffd 1px, transparent 2px),
+      radial-gradient(circle, #fffa 1px, transparent 1.6px);
+    background-size: 113px 127px, 79px 89px;
+    animation: snowfall 12s linear infinite;
+  }
+  @keyframes snowfall {
+    to { background-position: -113px 508px, -79px 267px; }
+  }
+  [data-theme="bills"] [data-victory] .confetti i::before { background: #0052cf; }
+  [data-theme="bills"] [data-victory] .confetti i:nth-child(3n)::before { background: white; }
+  [data-theme="bills"] [data-victory] .confetti i:nth-child(3n + 1)::before { background: #ed1744; }
+}

@@ -31,6 +31,7 @@ import { useGame } from "./use-game";
 
 const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const options = {
+  bills: "Buffalo Bills theme",
   highlight: "Highlight related squares",
   mistakes: "Highlight mistakes",
   remaining: "Show remaining counts",
@@ -234,15 +235,33 @@ export default function Sudoku() {
   ];
 
   return (
-    <main className="shell select-none">
+    <main className="shell select-none" data-theme={preferences.bills ? "bills" : undefined}>
+      {preferences.bills && <div className="flurries" aria-hidden="true" />}
       <header className="flex items-center justify-between">
         <h1 className="flex items-center gap-3 font-bold tracking-tight">
-          <span className="logo grid grid-cols-3" aria-hidden="true">
-            {digits.map((n) => (
-              <span key={n} />
-            ))}
-          </span>
-          Sudoku
+          {preferences.bills ? (
+            <>
+              <svg aria-hidden="true" viewBox="0 0 128 78" width="2em">
+                <path fill="#0645b9" stroke="white" strokeWidth="4" strokeLinejoin="round"
+                  d="M5 48 24 28 41 21 57 20 76 6 94 5 108 12 115 22 125 28 121 39
+                     109 40 100 52 88 48 74 67 59 72 65 62 74 47 55 46 40 41 28 56
+                     5 61 12 53 22 50 27 37Z" />
+                <path fill="#002363" d="m70 29 10 10 8-6-2 10 12 5 8-12 14-1-1-4-16-4-10 4-4-13Z"/>
+                <path fill="white" d="M99 23q-10-2-9-14 5 9 17 10Zm12 2 6 2-4 2Z"/>
+                <path stroke="white" strokeWidth="2" fill="#eb153f" d="M2 16 87 27 78 35 2 23Z"/>
+              </svg>
+              <span><small>Buffalo Bills</small>Sudoku</span>
+            </>
+          ) : (
+            <>
+              <span className="logo grid grid-cols-3" aria-hidden="true">
+                {digits.map((n) => (
+                  <span key={n} />
+                ))}
+              </span>
+              Sudoku
+            </>
+          )}
         </h1>
         <div className="flex gap-2 sm:gap-3">
           <button
@@ -279,13 +298,13 @@ export default function Sudoku() {
             {game?.difficulty ?? "easy"} <ChevronDown size={18} strokeWidth={2.5} />
           </button>
           <span role="status" className="text-sm tabular-nums">
-            Mistakes {game?.mistakeCount ?? 0}/{mistakeLimit}
+            <span>Mistakes</span> {game?.mistakeCount ?? 0}/{mistakeLimit}
           </span>
           <div className="timer flex items-center gap-2.5">
             {preferences.timer && (
               <>
                 <Clock3 size={20} />
-                <span className="tabular-nums">{time(seconds)}</span>
+                <span className="tabular-nums">{preferences.bills && <span>Clock</span>}{time(seconds)}</span>
               </>
             )}
             {!finished && (
@@ -339,6 +358,7 @@ export default function Sudoku() {
             ) : (
               game && (
                 <>
+                  {preferences.bills && <p className="touchdown">Touchdown! Go Bills!</p>}
                   <div className="summary-heading flex items-center justify-center gap-3">
                     {record ? (
                       <Trophy className="shrink-0 text-amber-700" size={36} />
@@ -431,6 +451,9 @@ export default function Sudoku() {
           </section>
         )}
       </div>
+      {preferences.bills && (
+        <div className="endzone" aria-hidden="true">Orchard Park · NY</div>
+      )}
       {game && !finished && game.cells.every(Boolean) && (
         <p role="status" className="mt-3 rounded-lg bg-white p-3 text-center">
           The board is full, but there’s a mistake.{" "}

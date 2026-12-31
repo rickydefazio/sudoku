@@ -31,6 +31,7 @@ function loadBests() {
 }
 
 const defaults = {
+  bills: false,
   timer: true,
   highlight: true,
   mistakes: true,
@@ -143,6 +144,10 @@ export function useGame(paused: boolean) {
       setPreferences({ ...defaults, ...saved.preferences, ...soundPreferences(saved.preferences) });
     } else {
       void load("easy", emptyStatistics);
+    }
+    if (location.hash === "#bills") {
+      setPreferences((current) => ({ ...current, bills: true }));
+      window.history.replaceState(window.history.state, "", location.pathname + location.search);
     }
   }, [load]);
 
