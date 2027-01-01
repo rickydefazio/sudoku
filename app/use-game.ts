@@ -16,6 +16,7 @@ import { moveSound, soundDefaults, soundPreferences, type Move } from "../lib/fe
 import { playSound, silence } from "../lib/sound";
 import { generator } from "../lib/generator";
 import { levels, type Difficulty, type SudokuPuzzle } from "../lib/sudoku";
+import { emptyStreak, getCurrentStreak, localDate, readStreak, recordParticipation, type Streak } from "../lib/streak";
 import { keepScreenAwake } from "../lib/wake-lock";
 
 const saveKey = "sudoku.v1";
@@ -46,6 +47,7 @@ interface Save {
   preferences: Preferences;
   // The saved board supplies its own result, even after a reload.
   previousGames?: Statistics;
+  streak?: Streak;
 }
 
 function restore(): Save | null {
@@ -79,6 +81,8 @@ export function useGame(paused: boolean) {
   const [canSave, setCanSave] = useState(true);
   const [bests, setBests] = useState<BestTimes>({});
   const [previousGames, setPreviousGames] = useState(emptyStatistics);
+  const [streak, setStreak] = useState(emptyStreak);
+  const [today, setToday] = useState(() => localDate(new Date()));
   const elapsed = useRef(0);
   const lost = !!game && hasLost(game);
   const finished = lost || (!!game && isComplete(game));
@@ -108,6 +112,7 @@ export function useGame(paused: boolean) {
   function resetStatistics() {
     pendingTotals.current = emptyStatistics;
     setPreviousGames(emptyStatistics);
+    setStreak(emptyStreak);
     if (game) setGame(resetBoardResult(game));
     setBests({});
     try {
@@ -142,6 +147,7 @@ export function useGame(paused: boolean) {
       elapsed.current = saved.seconds;
       setSeconds(saved.seconds);
       setPreviousGames(readStatistics(saved.previousGames));
+      setStreak(readStreak(saved.streak));
       setGame(saved.game);
       setPreferences({ ...defaults, ...saved.preferences, ...soundPreferences(saved.preferences) });
     } else {
@@ -154,13 +160,24 @@ export function useGame(paused: boolean) {
   }, [load]);
 
   useEffect(() => {
+    let midnight: number;
+    function refreshDate() {
+      window.clearTimeout(midnight);
+      const now = new Date();
+      setToday(localDate(now));
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      midnight = window.setTimeout(refreshDate, tomorrow.getTime() - now.getTime());
+    }
+    refreshDate();
     function onVisibility() {
       if (document.hidden) silence();
+      else refreshDate();
     }
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", silence);
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
+      window.clearTimeout(midnight);
       window.removeEventListener("pagehide", silence);
       silence();
     };
@@ -169,6 +186,11 @@ export function useGame(paused: boolean) {
   function move(next: Game, action: Move) {
     if (!game || next === game) return;
     setGame(next);
+    if (action === "entry") {
+      const day = localDate(new Date());
+      setToday(day);
+      setStreak(current => recordParticipation(current, day));
+    }
     if (!finished) {
       const cue = moveSound(game, next, action, seconds, bests[game.difficulty]);
       if (action !== "select") setGroup(cue === "group" ? next : undefined);
@@ -185,6 +207,7 @@ export function useGame(paused: boolean) {
     history: Game["history"];
     preferences: Preferences;
     previousGames: Statistics;
+    streak: Streak;
   } | null>(null);
   useEffect(() => {
     if (!game) return;
@@ -195,9 +218,9 @@ export function useGame(paused: boolean) {
       try {
         localStorage.setItem(
           saveKey,
-          JSON.stringify({ game, seconds: elapsed.current, preferences, previousGames }),
+          JSON.stringify({ game, seconds: elapsed.current, preferences, previousGames, streak }),
         );
-        lastSave.current = { history, preferences, previousGames };
+        lastSave.current = { history, preferences, previousGames, streak };
       } catch {
         setCanSave(false);
       }
@@ -208,6 +231,7 @@ export function useGame(paused: boolean) {
       previous?.history === history &&
       previous.preferences === preferences &&
       previous.previousGames === previousGames &&
+      previous.streak === streak &&
       !game.resultExcluded
     ) {
       pending = window.setTimeout(save, 200);
@@ -221,7 +245,7 @@ export function useGame(paused: boolean) {
       window.removeEventListener("pagehide", save);
       document.removeEventListener("visibilitychange", save);
     };
-  }, [game, preferences, previousGames]);
+  }, [game, preferences, previousGames, streak]);
 
   const running = !!game && !paused && !finished;
   useEffect(() => {
@@ -238,6 +262,9 @@ export function useGame(paused: boolean) {
 
   return {
     game, move, preferences, setPreferences, start, seconds, finished, lost, error, canSave,
+    currentStreak: getCurrentStreak(streak, today),
+    longestStreak: streak.longest,
+    playedToday: streak.lastPlayed === today,
     bestTimes, record, victory, group, previous, statistics, resetStatistics,
   };
 }
