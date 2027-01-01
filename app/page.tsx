@@ -148,7 +148,7 @@ export default function Sudoku() {
   const [pencil, setPencil] = useState(false);
   const {
     game, move, start, finished, lost, seconds, preferences, setPreferences, error, canSave,
-    bestTimes, record, victory, previous, statistics, resetStatistics,
+    bestTimes, record, victory, group, previous, statistics, resetStatistics,
   } = useGame(!!panel);
   const counts = useMemo(
     () => (preferences.remaining && game ? remainingCounts(game) : null),
@@ -325,6 +325,7 @@ export default function Sudoku() {
               {...preferences}
               solved={finished && !lost}
               victory={victory}
+              group={group}
               select={select}
             />
           ) : (
