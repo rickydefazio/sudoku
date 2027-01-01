@@ -11,6 +11,8 @@ import {
   CircleHelp,
   Clock3,
   Eraser,
+  Flame,
+  CalendarDays,
   Lightbulb,
   Pause,
   Pencil,
@@ -86,10 +88,20 @@ function VolumeControl({ value, onCommit }: { value: number; onCommit: (volume: 
   );
 }
 
-function StatisticsDashboard({ stats }: { stats: Statistics }) {
+function days(count: number) {
+  return count + (count === 1 ? " day" : " days");
+}
+
+function StatisticsDashboard({ stats, current, longest }: {
+  stats: Statistics;
+  current: number;
+  longest: number;
+}) {
   const { played, wins, winningSeconds } = stats;
   const rate = played ? Math.round((wins / played) * 100) : 0;
   const metrics = [
+    { label: "Current streak", value: days(current), Icon: Flame },
+    { label: "Longest streak", value: days(longest), Icon: CalendarDays },
     { label: "Games played", value: played, Icon: Grid3X3 },
     { label: "Wins", value: wins, Icon: Trophy },
     {
@@ -148,6 +160,7 @@ export default function Sudoku() {
   const [pencil, setPencil] = useState(false);
   const {
     game, move, start, finished, lost, seconds, preferences, setPreferences, error, canSave,
+    currentStreak, longestStreak, playedToday,
     bestTimes, record, victory, group, previous, statistics, resetStatistics,
   } = useGame(!!panel);
   const counts = useMemo(
@@ -215,6 +228,7 @@ export default function Sudoku() {
     setPanel(null);
   }
 
+  const streakLabel = days(currentStreak) + (playedToday ? ", played today" : ", no answer yet today");
   const close = () => setPanel(null);
   const actions = [
     {
@@ -263,7 +277,10 @@ export default function Sudoku() {
             </>
           )}
         </h1>
-        <div className="flex gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <span role="img" aria-label={`Daily streak: ${streakLabel}`} title={streakLabel}>
+            <Flame className="streak-flame" fill={playedToday ? "currentColor" : "none"} />
+          </span>
           <button
             className="icon-button"
             aria-label="Statistics"
@@ -534,15 +551,15 @@ export default function Sudoku() {
           )}
           {panel === "statistics" && (
             <>
-              <StatisticsDashboard stats={statistics} />
+              <StatisticsDashboard stats={statistics} current={currentStreak} longest={longestStreak} />
               <p className="my-5 text-sm text-slate-600">
                 {canSave
-                  ? "Stats cover finished games on this device."
+                  ? "Enter an answer each day to fill the flame. Even a mistake counts. Game totals include finished games on this device."
                   : "Changes can’t be saved on this device."}{" "}
                 Average time includes wins only.
               </p>
               <button className="primary" onClick={close}>Done</button>
-              {(statistics.played > 0 || levels.some((level) => bestTimes[level] !== undefined)) && (
+              {(longestStreak > 0 || statistics.played > 0 || levels.some((level) => bestTimes[level] !== undefined)) && (
                 <button
                   className="mt-2 min-h-11 w-full font-semibold text-red-700"
                   onClick={() => setPanel("reset")}
@@ -555,7 +572,7 @@ export default function Sudoku() {
           {panel === "reset" && (
             <>
               <p className="mb-5">
-                This permanently clears statistics and personal bests for all difficulties on this device.
+                This permanently clears streaks, statistics and personal bests for all difficulties on this device.
                 Your current puzzle and settings will stay the same.
               </p>
               <button className="primary" onClick={() => setPanel("statistics")}>
