@@ -144,3 +144,28 @@ export function includeResult(previous: Statistics, game: Game, seconds: number)
     winningSeconds: previous.winningSeconds + seconds,
   };
 }
+
+export type StatisticsByFormat = Record<Format, Statistics>;
+
+export function readFormatStatistics(saved?: Statistics | StatisticsByFormat): StatisticsByFormat {
+  // Older saves have a single total with no format breakdown.
+  if (saved && typeof saved === "object" && !("played" in saved)) {
+    return { classic: readStatistics(saved.classic), mini: readStatistics(saved.mini) };
+  }
+  return { classic: readStatistics(saved), mini: emptyStatistics };
+}
+
+export function includeFormatResult(previous: StatisticsByFormat, game: Game, seconds: number): StatisticsByFormat {
+  const current = previous[game.format];
+  const updated = includeResult(current, game, seconds);
+  return current === updated ? previous : { ...previous, [game.format]: updated };
+}
+
+// Sum the raw counts so win rates and average times use the right denominators.
+export function combinedStatistics({ classic, mini }: StatisticsByFormat): Statistics {
+  return {
+    played: classic.played + mini.played,
+    wins: classic.wins + mini.wins,
+    winningSeconds: classic.winningSeconds + mini.winningSeconds,
+  };
+}

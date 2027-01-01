@@ -23,7 +23,10 @@ import {
   Trophy,
   Undo2,
 } from "lucide-react";
-import { enter, hint, hintLimit, mistakeLimit, remainingCounts, undo, type Game, type Statistics } from "../lib/game";
+import {
+  combinedStatistics, enter, hint, hintLimit, mistakeLimit, remainingCounts, undo,
+  type Game, type StatisticsByFormat,
+} from "../lib/game";
 import { playSound, silence } from "../lib/sound";
 import { bestKey, bestKeys } from "../lib/records";
 import { formats, grids, levels, type Difficulty, type Format } from "../lib/sudoku";
@@ -98,15 +101,14 @@ function days(count: number) {
 }
 
 function StatisticsDashboard({ stats, current, longest }: {
-  stats: Statistics;
+  stats: StatisticsByFormat;
   current: number;
   longest: number;
 }) {
-  const { played, wins, winningSeconds } = stats;
+  const [filter, setFilter] = useState<"all" | Format>("all");
+  const { played, wins, winningSeconds } = filter === "all" ? combinedStatistics(stats) : stats[filter];
   const rate = played ? Math.round((wins / played) * 100) : 0;
   const metrics = [
-    { label: "Current streak", value: days(current), Icon: Flame },
-    { label: "Longest streak", value: days(longest), Icon: CalendarDays },
     { label: "Games played", value: played, Icon: Grid3X3 },
     { label: "Wins", value: wins, Icon: Trophy },
     {
@@ -117,27 +119,54 @@ function StatisticsDashboard({ stats, current, longest }: {
   ];
 
   return (
-    <dl className="tabular-nums">
-      <div className="mb-3 flex items-center gap-5 rounded-2xl bg-blue/6 px-5 py-4">
-        <dt className="font-semibold">Win rate</dt>
-        <dd
-          className="order-first grid size-24 shrink-0 place-items-center rounded-full bg-blue/10"
-          style={{ backgroundImage: `conic-gradient(var(--color-blue) ${rate}%, transparent 0)` }}
-        >
-          <span className="grid size-20 place-items-center rounded-full bg-white text-2xl font-bold text-blue">
-            {played ? rate + "%" : "—"}
-          </span>
-        </dd>
+    <>
+      <div role="group" aria-label="Statistics by format" className="mb-4 grid grid-cols-3 [@media(max-height:760px)]:mb-2">
+        {(["all", ...formats] as const).map(option => (
+          <button
+            key={option}
+            className="choice min-h-11 border text-base font-semibold capitalize first:rounded-l-xl last:rounded-r-xl"
+            aria-pressed={filter === option}
+            onClick={() => setFilter(option)}
+          >
+            {option}
+          </button>
+        ))}
       </div>
-      {metrics.map(({ label, value, Icon }) => (
-        <div key={label} className="flex items-center justify-between gap-3 border-b border-blue/10 py-3.5">
-          <dt className="flex items-center gap-3 text-base">
-            <Icon size={20} className="shrink-0 text-blue" /> {label}
-          </dt>
-          <dd className="text-xl font-bold">{value}</dd>
+      <dl className="tabular-nums [@media(max-height:760px)]:[&>div]:py-1.5">
+        <div className="mb-1 flex items-center gap-5 rounded-2xl bg-blue/6 px-5 py-3">
+          <dt className="font-semibold">Win rate</dt>
+          <dd
+            className="order-first grid size-20 shrink-0 place-items-center rounded-full bg-blue/10 [@media(max-height:760px)]:size-16"
+            style={{ backgroundImage: `conic-gradient(var(--color-blue) ${rate}%, transparent 0)` }}
+          >
+            <span className="grid size-16 place-items-center rounded-full bg-white text-xl font-bold text-blue [@media(max-height:760px)]:size-13 [@media(max-height:760px)]:text-base">
+              {played ? rate + "%" : "—"}
+            </span>
+          </dd>
         </div>
-      ))}
-    </dl>
+        {metrics.map(({ label, value, Icon }) => (
+          <div key={label} className="flex items-center justify-between gap-3 border-b border-blue/10 py-3">
+            <dt className="flex items-center gap-3 text-base [@media(max-height:760px)]:text-sm">
+              <Icon size={20} className="shrink-0 text-blue" /> {label}
+            </dt>
+            <dd className="shrink-0 text-xl font-bold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <dl className="mt-4 grid grid-cols-2 divide-x divide-blue/15 rounded-2xl bg-blue/6 py-3 text-center tabular-nums [@media(max-height:760px)]:mt-2 [@media(max-height:760px)]:py-2">
+        {[
+          { label: "Current streak", value: current, Icon: Flame },
+          { label: "Longest streak", value: longest, Icon: CalendarDays },
+        ].map(({ label, value, Icon }) => (
+          <div key={label}>
+            <dt className="flex flex-wrap items-center justify-center gap-1 text-sm">
+              <Icon size={16} className="text-blue" /> {label}
+            </dt>
+            <dd className="mt-1 text-xl font-bold">{days(value)}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
   );
 }
 
@@ -237,6 +266,9 @@ export default function Sudoku() {
     setPanel(null);
   }
 
+  const hasStatistics = longestStreak > 0 ||
+    formats.some(format => statistics[format].played > 0) ||
+    bestKeys.some(key => bestTimes[key] !== undefined);
   const streakLabel = days(currentStreak) + (playedToday ? ", played today" : ", no answer yet today");
   const close = () => setPanel(null);
   const actions = [
@@ -582,19 +614,17 @@ export default function Sudoku() {
           {panel === "statistics" && (
             <>
               <StatisticsDashboard stats={statistics} current={currentStreak} longest={longestStreak} />
-              <p className="my-5 text-sm text-slate-600">
-                {canSave
-                  ? "Enter an answer each day to fill the flame. Even a mistake counts. Totals include finished Classic and Mini games on this device."
-                  : "Changes can’t be saved on this device."}{" "}
-                Average time includes wins only.
+              <p className="my-4 text-sm text-slate-600 [@media(max-height:760px)]:my-2">
+                Both formats share a streak. Your first answer each day counts, even if it’s wrong.
+                {!canSave && " Changes can’t be saved on this device."}
               </p>
               <button className="primary" onClick={close}>Done</button>
-              {(longestStreak > 0 || statistics.played > 0 || bestKeys.some((key) => bestTimes[key] !== undefined)) && (
+              {hasStatistics && (
                 <button
                   className="mt-2 min-h-11 w-full font-semibold text-red-700"
                   onClick={() => setPanel("reset")}
                 >
-                  Reset
+                  Reset all statistics
                 </button>
               )}
             </>
