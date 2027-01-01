@@ -2,15 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { beatsBest, bestKey, bestKeys, clearBests, readBest, type BestTimes } from "../lib/records";
 import {
   createGame,
-  emptyStatistics,
   hasLost,
   hintLimit,
-  includeResult,
+  includeFormatResult,
   isComplete,
-  readStatistics,
+  readFormatStatistics,
   resetBoardResult,
   type Game,
   type Statistics,
+  type StatisticsByFormat,
 } from "../lib/game";
 import { moveSound, soundDefaults, soundPreferences, type Move } from "../lib/feedback";
 import { playSound, silence } from "../lib/sound";
@@ -20,6 +20,7 @@ import { emptyStreak, getCurrentStreak, localDate, readStreak, recordParticipati
 import { keepScreenAwake } from "../lib/wake-lock";
 
 const saveKey = "sudoku.v1";
+const emptyFormatStatistics = readFormatStatistics();
 
 function loadBests() {
   const times: BestTimes = {};
@@ -46,7 +47,7 @@ interface Save {
   seconds: number;
   preferences: Preferences;
   // The saved board supplies its own result, even after a reload.
-  previousGames?: Statistics;
+  previousGames?: Statistics | StatisticsByFormat;
   streak?: Streak;
 }
 
@@ -87,7 +88,7 @@ export function useGame(paused: boolean) {
   const [error, setError] = useState(false);
   const [canSave, setCanSave] = useState(true);
   const [bests, setBests] = useState<BestTimes>({});
-  const [previousGames, setPreviousGames] = useState(emptyStatistics);
+  const [previousGames, setPreviousGames] = useState(emptyFormatStatistics);
   const [streak, setStreak] = useState(emptyStreak);
   const [today, setToday] = useState(() => localDate(new Date()));
   const elapsed = useRef(0);
@@ -112,13 +113,13 @@ export function useGame(paused: boolean) {
     }
   }, [key, record, seconds]);
 
-  const statistics = game ? includeResult(previousGames, game, seconds) : previousGames;
+  const statistics = game ? includeFormatResult(previousGames, game, seconds) : previousGames;
 
   // A reset can happen while the next puzzle is being generated.
-  const pendingTotals = useRef(emptyStatistics);
+  const pendingTotals = useRef(emptyFormatStatistics);
   function resetStatistics() {
-    pendingTotals.current = emptyStatistics;
-    setPreviousGames(emptyStatistics);
+    pendingTotals.current = emptyFormatStatistics;
+    setPreviousGames(emptyFormatStatistics);
     setStreak(emptyStreak);
     if (game) setGame(resetBoardResult(game));
     setBests({});
@@ -129,7 +130,7 @@ export function useGame(paused: boolean) {
     }
   }
 
-  const load = useCallback(async (source: PuzzleOptions | SudokuPuzzle, previous: Statistics) => {
+  const load = useCallback(async (source: PuzzleOptions | SudokuPuzzle, previous: StatisticsByFormat) => {
     pendingTotals.current = previous;
     try {
       const puzzle = "puzzle" in source ? source : await generator.generate(source.difficulty, source.format);
@@ -153,12 +154,12 @@ export function useGame(paused: boolean) {
       setBests(loadBests());
       elapsed.current = saved.seconds;
       setSeconds(saved.seconds);
-      setPreviousGames(readStatistics(saved.previousGames));
+      setPreviousGames(readFormatStatistics(saved.previousGames));
       setStreak(readStreak(saved.streak));
       setGame(saved.game);
       setPreferences({ ...defaults, ...saved.preferences, ...soundPreferences(saved.preferences) });
     } else {
-      void load({ difficulty: "easy", format: "classic" }, emptyStatistics);
+      void load({ difficulty: "easy", format: "classic" }, emptyFormatStatistics);
     }
     if (location.hash === "#bills") {
       setPreferences((current) => ({ ...current, bills: true }));
@@ -213,7 +214,7 @@ export function useGame(paused: boolean) {
   const lastSave = useRef<{
     history: Game["history"];
     preferences: Preferences;
-    previousGames: Statistics;
+    previousGames: StatisticsByFormat;
     streak: Streak;
   } | null>(null);
   useEffect(() => {
