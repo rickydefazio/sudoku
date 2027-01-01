@@ -707,18 +707,6 @@ dialog .icon-button {
 header {
   container-type: inline-size;
 }
-.streak-flame {
-  color: var(--color-blue);
-}
-.streak-flame[fill="currentColor"] {
-  color: #c2410c;
-}
-[data-theme="bills"] .streak-flame {
-  color: white;
-}
-[data-theme="bills"] .streak-flame[fill="currentColor"] {
-  color: #ffab58;
-}
 @container (max-width: 345px) {
   header h1 {
     font-size: 22px;

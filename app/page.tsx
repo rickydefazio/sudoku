@@ -11,7 +11,6 @@ import {
   CircleHelp,
   Clock3,
   Eraser,
-  Flame,
   CalendarDays,
   Lightbulb,
   Pause,
@@ -155,12 +154,12 @@ function StatisticsDashboard({ stats, current, longest }: {
       </dl>
       <dl className="mt-4 grid grid-cols-2 divide-x divide-blue/15 rounded-2xl bg-blue/6 py-3 text-center tabular-nums [@media(max-height:760px)]:mt-2 [@media(max-height:760px)]:py-2">
         {[
-          { label: "Current streak", value: current, Icon: Flame },
+          { label: "Current streak", value: current },
           { label: "Longest streak", value: longest, Icon: CalendarDays },
         ].map(({ label, value, Icon }) => (
           <div key={label}>
             <dt className="flex flex-wrap items-center justify-center gap-1 text-sm">
-              <Icon size={16} className="text-blue" /> {label}
+              {Icon && <Icon size={16} className="text-blue" />} {label}
             </dt>
             <dd className="mt-1 text-xl font-bold">{days(value)}</dd>
           </div>
@@ -195,7 +194,7 @@ export default function Sudoku() {
   const [pencil, setPencil] = useState(false);
   const {
     game, move, start, finished, lost, seconds, preferences, setPreferences, error, canSave,
-    currentStreak, longestStreak, playedToday,
+    currentStreak, longestStreak,
     bestTimes, record, victory, group, previous, statistics, resetStatistics,
   } = useGame(!!panel);
   const activeFormat = game?.format ?? "classic";
@@ -269,7 +268,6 @@ export default function Sudoku() {
   const hasStatistics = longestStreak > 0 ||
     formats.some(format => statistics[format].played > 0) ||
     bestKeys.some(key => bestTimes[key] !== undefined);
-  const streakLabel = days(currentStreak) + (playedToday ? ", played today" : ", no answer yet today");
   const close = () => setPanel(null);
   const actions = [
     {
@@ -319,9 +317,6 @@ export default function Sudoku() {
           )}
         </h1>
         <div className="flex items-center gap-2 sm:gap-3">
-          <span role="img" aria-label={`Daily streak: ${streakLabel}`} title={streakLabel}>
-            <Flame className="streak-flame" fill={playedToday ? "currentColor" : "none"} />
-          </span>
           <button
             className="icon-button"
             aria-label="Statistics"
