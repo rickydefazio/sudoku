@@ -22,7 +22,7 @@ Open **New game** or tap the difficulty button to choose Classic (9×9, digits 1
 
 Select a square and then a number. The third wrong answer ends the game. Choose Retry puzzle to start the same puzzle over with a fresh timer and three hints. Undoing or erasing an answer keeps the mistake count. Notes toggles pencil marks, which never count as mistakes. Hint fills the selected square or the next unfinished one.
 
-Enter an answer each local calendar day to keep your streak going across puzzles and difficulties. The flame fills after your first answer, even if it is wrong. Notes, hints, erasing and undo do not earn or remove credit. An empty flame means you have yet to play today. Missing a full day ends the current streak. Your current and longest streaks stay the same across all statistics views.
+Enter an answer each local calendar day to keep your streak going across puzzles and difficulties. Your first answer counts, even if it is wrong. Notes, hints, erasing and undo do not earn or remove credit. Missing a full day ends the current streak. Your current and longest streaks stay the same across all statistics views.
 
 In **Statistics**, choose **All**, **Classic** or **Mini** to see games played, wins, win rate and average completion time. Only finished games count, and average time includes wins only. All combines the underlying counts and times across formats. Older totals saved without a format count toward Classic. **Reset all statistics** clears both formats’ statistics, personal bests and shared streaks on this device.
 

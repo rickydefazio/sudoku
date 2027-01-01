@@ -272,7 +272,6 @@ export function useGame(paused: boolean) {
     game, move, preferences, setPreferences, start, seconds, finished, lost, error, canSave,
     currentStreak: getCurrentStreak(streak, today),
     longestStreak: streak.longest,
-    playedToday: streak.lastPlayed === today,
     bestTimes, record, victory, group, previous, statistics, resetStatistics,
   };
 }
