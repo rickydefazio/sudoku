@@ -1,3 +1,4 @@
+import { grids } from "./sudoku.ts";
 import { hasLost, isComplete, type Game } from "./game.ts";
 import { beatsBest } from "./records.ts";
 
@@ -15,18 +16,10 @@ export function soundPreferences(saved?: Partial<typeof soundDefaults>) {
 
 export type Move = "select" | "entry" | "note" | "hint" | "erase" | "undo";
 
-export function completedCells({ selected, cells, solution }: Game) {
-  const row = selected - selected % 9;
-  const column = selected % 9;
-  const box = row - row % 27 + column - column % 3;
+export function completedCells({ selected, cells, solution, format }: Game) {
+  const groups = grids[format].groups[selected];
   const correct = (i: number) => cells[i] === solution[i];
-  const across = [], down = [], square = [];
-  for (let i = 0; i < 9; i++) {
-    across.push(row + i);
-    down.push(column + i * 9);
-    square.push(box + Math.floor(i / 3) * 9 + i % 3);
-  }
-  return new Set([across, down, square].filter(group => group.every(correct)).flat());
+  return new Set(groups.filter(group => group.every(correct)).flat());
 }
 
 // Resolve a single cue for a player action, never for a render or a restored board.
