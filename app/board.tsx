@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+import { completedCells } from "../lib/feedback";
 import { related, type Game } from "../lib/game";
 
 interface Props {
@@ -5,6 +7,7 @@ interface Props {
   highlight: boolean;
   mistakes: boolean;
   solved: boolean;
+  group?: Game;
   victory?: "win" | "record";
   select: (index: number) => void;
 }
@@ -32,10 +35,28 @@ export function Confetti() {
   );
 }
 
-export function Board({ game, highlight, mistakes, solved, victory, select }: Props) {
+export function Board({ game, highlight, mistakes, solved, victory, group, select }: Props) {
+  const board = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!group || !board.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const cells = board.current.querySelectorAll(".cell");
+    const animations = Array.from(completedCells(group), (i) => {
+      const distance = Math.hypot(
+        i % 9 - group.selected % 9,
+        Math.floor(i / 9) - Math.floor(group.selected / 9),
+      );
+      // Implicit endpoints return to the current selection and peer colors.
+      return cells[i].animate(
+        [{ backgroundColor: "#a1ebd8", offset: 0.28 }],
+        { duration: 520, delay: distance * 24, easing: "ease-out" },
+      );
+    });
+    return () => animations.forEach(animation => animation.cancel());
+  }, [group]);
+
   const { selected, cells, puzzle, notes, solution } = game;
   return (
-    <div className="board grid grid-cols-9 grid-rows-9" role="group" aria-label="Sudoku board">
+    <div ref={board} className="board grid grid-cols-9 grid-rows-9" role="group" aria-label="Sudoku board">
       {cells.map((digit, i) => {
         const given = !!puzzle[i];
         const wrong = mistakes && !!digit && solution[i] !== digit;

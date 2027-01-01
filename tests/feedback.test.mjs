@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { moveSound, soundDefaults, soundPreferences } from "../lib/feedback.ts";
+import { completedCells, moveSound, soundDefaults, soundPreferences } from "../lib/feedback.ts";
 import { createGame, enter, hint, undo } from "../lib/game.ts";
 import { playSound, silence } from "../lib/sound.ts";
 
@@ -64,6 +64,22 @@ test("one reward for completing a row, column, box or several, including by hint
   }
   const game = { ...board([40, 80]), selected: 0 };
   assert.equal(moveSound(game, hint(game), "hint", 0), "group");
+});
+
+test("highlight only correct groups through the move, counting overlaps once", () => {
+  const row = [36, 37, 38, 39, 40, 41, 42, 43, 44];
+  const column = [4, 13, 22, 31, 40, 49, 58, 67, 76];
+  const box = [30, 31, 32, 39, 40, 41, 48, 49, 50];
+  for (const [open, expected] of [
+    [[40, 31, 4], row],
+    [[40, 39, 36], column],
+    [[40, 4, 36], box],
+    [[40, 80], [...row, ...column, ...box]],
+  ]) {
+    const game = board(open);
+    assert.deepEqual(completedCells(enter(game, solution[40])), new Set(expected));
+    assert.deepEqual(completedCells(hint(game)), new Set(expected));
+  }
 });
 
 test("a full group containing an error earns no reward", () => {
