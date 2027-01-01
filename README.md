@@ -20,6 +20,8 @@ Open the HTTPS site in Safari on the iPhone. Choose Share, then Add to Home Scre
 
 Select a square and then a number. The third wrong answer ends the game. Choose Retry puzzle to start the same puzzle over with a fresh timer and three hints. Undoing or erasing an answer keeps the mistake count. Notes toggles pencil marks, which never count as mistakes. Hint fills the selected square or the next unfinished one. New game and the difficulty button both open the difficulty chooser. Only Start game replaces the current puzzle.
 
+Enter an answer each local calendar day to keep your streak going across puzzles and difficulties. The flame fills after your first answer, even if it is wrong. Notes, hints, erasing and undo do not earn or remove credit. An empty flame means you have yet to play today. Missing a full day ends the current streak. Statistics shows your current and longest streaks on this device. Reset statistics clears both.
+
 The completion summary shows difficulty, mistakes, and hints used. Your first solve or a faster time sets a personal best for that difficulty. With Show timer enabled, the summary includes your time and personal best, and the difficulty chooser shows your records. Turning it off hides times but still saves records.
 
 Sound effects default to 100% volume. In Settings, turn off **Sound effects** for silent play or adjust **Volume**. A short chime previews the level when you enable sounds or finish adjusting the slider. The game remembers the level even while muted.

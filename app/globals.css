@@ -687,13 +687,31 @@ dialog .icon-button {
 header {
   container-type: inline-size;
 }
-@container (max-width: 310px) {
+.streak-flame {
+  color: var(--color-blue);
+}
+.streak-flame[fill="currentColor"] {
+  color: #c2410c;
+}
+[data-theme="bills"] .streak-flame {
+  color: white;
+}
+[data-theme="bills"] .streak-flame[fill="currentColor"] {
+  color: #ffab58;
+}
+@container (max-width: 345px) {
   header h1 {
     font-size: 22px;
     gap: 6px;
   }
   header > div {
     gap: 4px;
+  }
+}
+
+@container (max-width: 290px) {
+  header .logo, header h1 svg {
+    display: none;
   }
 }
 
@@ -837,7 +855,7 @@ body:has([data-theme="bills"])::before {
   --red: #ed1744;
 
   & h1 {
-    font: italic 700 clamp(19px, min(10cqw, 18cqw - 28px), 52px)/0.8 var(--jersey);
+    font: italic 700 clamp(19px, min(10cqw, 18cqw - 35px), 52px)/0.8 var(--jersey);
     color: white;
     text-transform: uppercase;
     letter-spacing: .02em;
