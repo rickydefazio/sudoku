@@ -1,11 +1,15 @@
-import { levels, type Difficulty } from "./sudoku.ts";
+import { formats, levels, type Difficulty, type Format } from "./sudoku.ts";
 
-export type BestTimes = Partial<Record<Difficulty, number>>;
+// Keep existing Classic storage keys so older records remain available.
+export const bestKey = (difficulty: Difficulty, format: Format) =>
+  format === "classic" ? `sudoku.best.${difficulty}` as const : `sudoku.best.${format}.${difficulty}` as const;
 
-export const bestKey = (difficulty: Difficulty) => `sudoku.best.${difficulty}`;
+export type BestTimes = Partial<Record<ReturnType<typeof bestKey>, number>>;
+
+export const bestKeys = formats.flatMap(format => levels.map(level => bestKey(level, format)));
 
 export function clearBests(storage: Pick<Storage, "removeItem">) {
-  for (const level of levels) storage.removeItem(bestKey(level));
+  for (const key of bestKeys) storage.removeItem(key);
 }
 
 export function readBest(value: string | null) {

@@ -152,17 +152,16 @@ h1 {
   border-right: 1px solid #a8b9d0;
   border-bottom: 1px solid #a8b9d0;
 }
-.cell:nth-child(3n) {
+.cell[data-right="box"] {
   border-right: 2px solid var(--rule);
 }
-.cell:nth-child(9n) {
+.cell[data-right="edge"] {
   border-right: 0;
 }
-.cell:nth-child(n + 19):nth-child(-n + 27),
-.cell:nth-child(n + 46):nth-child(-n + 54) {
+.cell[data-bottom="box"] {
   border-bottom: 2px solid var(--rule);
 }
-.cell:nth-child(n + 73) {
+.cell[data-bottom="edge"] {
   border-bottom: 0;
 }
 .cell.given {
@@ -193,6 +192,12 @@ h1 {
   inset: 2%;
   font-size: 3cqw;
   color: #304e78;
+}
+[data-format="mini"] .cell {
+  font-size: 9.5cqw;
+}
+[data-format="mini"] .marks {
+  font-size: 4.3cqw;
 }
 .marks span {
   place-self: center;
@@ -235,9 +240,9 @@ h1 {
 }
 .keypad {
   grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
+  grid-template-rows: repeat(var(--key-rows, 3), 1fr);
   gap: 12px;
-  aspect-ratio: 1;
+  aspect-ratio: 3 / var(--key-rows, 3);
   flex: none;
 }
 .number {
@@ -366,17 +371,20 @@ dialog .icon-button {
   }
 }
 
+[data-format="mini"] {
+  --key-rows: 2;
+}
 .keypad-erase {
   display: none;
 }
 
-/* Phones and tablets use the tenth keypad slot for Erase. */
+/* On compact screens Classic uses the tenth keypad slot for Erase. */
 @media (max-width: 1024px), (orientation: portrait), (pointer: coarse), (max-height: 540px) {
   :root {
     --side: min(38vw, 400px);
     --size: clamp(400px, min(54vw, 65svh), 576px);
   }
-  .toolbar-erase {
+  [data-format="classic"] .toolbar-erase {
     display: none;
   }
   .actions {
@@ -417,6 +425,18 @@ dialog .icon-button {
     .keypad-erase:hover {
       background: #e3efff;
     }
+  }
+  [data-format="mini"] .actions {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  [data-format="mini"] .actions .action {
+    flex-direction: column;
+    gap: 3px;
+    padding: 5px 0;
+    font-size: 14px;
+  }
+  [data-format="mini"] .keypad {
+    grid-template-columns: repeat(3, 1fr);
   }
   .keypad {
     aspect-ratio: auto;
@@ -712,6 +732,43 @@ header {
 @container (max-width: 290px) {
   header .logo, header h1 svg {
     display: none;
+  }
+}
+
+@container (max-width: 315px) {
+  [data-format="mini"] .status .level {
+    font-size: 12px;
+    line-height: 1.2;
+    gap: 2px;
+    padding: 0 4px;
+  }
+  [data-format="mini"] .level .mini-label {
+    display: block;
+  }
+  [data-format="mini"] .mini-label span {
+    display: none;
+  }
+}
+
+@container (max-width: 335px) {
+  [data-format="mini"] .status [role="status"] span {
+    display: block;
+    text-align: center;
+    font-size: 11px;
+  }
+  [data-format="mini"] .status [role="status"] {
+    text-align: center;
+  }
+}
+
+@container (min-width: 406px) and (max-width: 475px) {
+  [data-format="mini"] .level svg:first-child,
+  [data-format="mini"] .timer > svg {
+    display: none;
+  }
+  [data-format="mini"] .level {
+    padding: 0 8px;
+    font-size: 16px;
   }
 }
 

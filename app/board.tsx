@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { grids } from "../lib/sudoku";
 import { completedCells } from "../lib/feedback";
 import { related, type Game } from "../lib/game";
 
@@ -36,14 +37,15 @@ export function Confetti() {
 }
 
 export function Board({ game, highlight, mistakes, solved, victory, group, select }: Props) {
+  const { size, boxRows, boxColumns } = grids[game.format];
   const board = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!group || !board.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const cells = board.current.querySelectorAll(".cell");
     const animations = Array.from(completedCells(group), (i) => {
       const distance = Math.hypot(
-        i % 9 - group.selected % 9,
-        Math.floor(i / 9) - Math.floor(group.selected / 9),
+        i % size - group.selected % size,
+        Math.floor(i / size) - Math.floor(group.selected / size),
       );
       // Implicit endpoints return to the current selection and peer colors.
       return cells[i].animate(
@@ -52,29 +54,37 @@ export function Board({ game, highlight, mistakes, solved, victory, group, selec
       );
     });
     return () => animations.forEach(animation => animation.cancel());
-  }, [group]);
+  }, [group, size]);
 
   const { selected, cells, puzzle, notes, solution } = game;
   return (
-    <div ref={board} className="board grid grid-cols-9 grid-rows-9" role="group" aria-label="Sudoku board">
+    <div
+      ref={board}
+      className="board grid"
+      style={{ gridTemplate: `repeat(${size}, 1fr) / repeat(${size}, 1fr)` }}
+      role="group"
+      aria-label={game.format === "mini" ? "Mini Sudoku board" : "Sudoku board"}
+    >
       {cells.map((digit, i) => {
         const given = !!puzzle[i];
         const wrong = mistakes && !!digit && solution[i] !== digit;
         const active = !solved && selected === i;
         const delay = victory && Math.hypot(
-          i % 9 - selected % 9,
-          Math.floor(i / 9) - Math.floor(selected / 9),
+          i % size - selected % size,
+          Math.floor(i / size) - Math.floor(selected / size),
         ) * (victory === "record" ? 82 : 60);
         const match = digit !== 0 && cells[selected] === digit;
         const shade = active
           ? "selected"
           : !solved && highlight && match
             ? "match"
-            : !solved && highlight && related(selected, i)
+            : !solved && highlight && related(selected, i, game.format)
               ? "related"
               : "";
         const value = digit || (notes[i].length ? "notes " + notes[i].join(", ") : "empty");
-        const label = `Row ${Math.floor(i / 9) + 1}, column ${(i % 9) + 1}, ${value}`;
+        const row = Math.floor(i / size) + 1;
+        const column = (i % size) + 1;
+        const label = `Row ${row}, column ${column}, ${value}`;
         return (
           <button
             key={i}
@@ -82,6 +92,8 @@ export function Board({ game, highlight, mistakes, solved, victory, group, selec
             style={victory ? { animationDelay: `${delay}ms` } : undefined}
             tabIndex={active ? 0 : -1}
             className={`cell ${shade} ${given ? "given" : ""} ${wrong ? "wrong" : ""}`}
+            data-right={column === size ? "edge" : column % boxColumns === 0 ? "box" : undefined}
+            data-bottom={row === size ? "edge" : row % boxRows === 0 ? "box" : undefined}
             aria-pressed={active}
             aria-invalid={wrong || undefined}
             aria-label={label + (given ? ", fixed" : wrong ? ", incorrect" : "")}
@@ -94,13 +106,13 @@ export function Board({ game, highlight, mistakes, solved, victory, group, selec
             }}
           >
             {victory ? <span>{digit}</span> : digit || (
-              <span className="marks grid grid-cols-3 grid-rows-3">
+              <span className="marks grid" style={{ gridTemplate: `repeat(${boxRows}, 1fr) / repeat(${boxColumns}, 1fr)` }}>
                 {notes[i].map((n) => (
                   <span
                     key={n}
                     style={{
-                      gridColumn: ((n - 1) % 3) + 1,
-                      gridRow: Math.ceil(n / 3),
+                      gridColumn: ((n - 1) % boxColumns) + 1,
+                      gridRow: Math.ceil(n / boxColumns),
                     }}
                   >
                     {n}

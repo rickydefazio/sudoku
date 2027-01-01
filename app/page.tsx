@@ -25,13 +25,18 @@ import {
 } from "lucide-react";
 import { enter, hint, hintLimit, mistakeLimit, remainingCounts, undo, type Game, type Statistics } from "../lib/game";
 import { playSound, silence } from "../lib/sound";
-import { levels, type Difficulty } from "../lib/sudoku";
+import { bestKey, bestKeys } from "../lib/records";
+import { formats, grids, levels, type Difficulty, type Format } from "../lib/sudoku";
 import { Board, Confetti } from "./board";
 import { Dialog } from "./dialog";
 import { UpdateBanner } from "./update-banner";
 import { useGame } from "./use-game";
 
-const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+function rules(format: Format) {
+  const { size, boxRows, boxColumns } = grids[format];
+  return `Use 1–${size} once in each row, column and ${boxRows}×${boxColumns} box.`;
+}
+
 const options = {
   bills: "Buffalo Bills theme",
   highlight: "Highlight related squares",
@@ -156,6 +161,7 @@ function PuzzleProgress({ game }: { game: Game }) {
 
 export default function Sudoku() {
   const [panel, setPanel] = useState<keyof typeof titles | null>(null);
+  const [format, setFormat] = useState<Format>("classic");
   const [level, setLevel] = useState<Difficulty>("easy");
   const [pencil, setPencil] = useState(false);
   const {
@@ -163,6 +169,8 @@ export default function Sudoku() {
     currentStreak, longestStreak, playedToday,
     bestTimes, record, victory, group, previous, statistics, resetStatistics,
   } = useGame(!!panel);
+  const activeFormat = game?.format ?? "classic";
+  const { digits, size } = grids[activeFormat];
   const counts = useMemo(
     () => (preferences.remaining && game ? remainingCounts(game) : null),
     [preferences.remaining, game],
@@ -192,17 +200,17 @@ export default function Sudoku() {
     const arrows: Record<string, number> = {
       ArrowLeft: -1,
       ArrowRight: 1,
-      ArrowUp: -9,
-      ArrowDown: 9,
+      ArrowUp: -size,
+      ArrowDown: size,
     };
     if (key in arrows) {
       event.preventDefault();
       const i = game.selected;
       const next = i + arrows[key];
-      if (next < 0 || next > 80 || Math.abs((next % 9) - (i % 9)) > 1) return;
+      if (next < 0 || next >= game.cells.length || Math.abs((next % size) - (i % size)) > 1) return;
       select(next);
       document.querySelectorAll<HTMLButtonElement>(".cell")[next]?.focus();
-    } else if (/^[1-9]$/.test(key)) {
+    } else if (key.length === 1 && digits.includes(+key)) {
       digit(+key);
     } else if (["0", "Backspace", "Delete"].includes(key)) {
       event.preventDefault();
@@ -218,12 +226,13 @@ export default function Sudoku() {
   }, []);
 
   function newGame() {
+    setFormat(activeFormat);
     setLevel(game?.difficulty ?? "easy");
     setPanel("new");
   }
 
   function begin() {
-    void start(level);
+    void start({ difficulty: level, format });
     setPencil(false);
     setPanel(null);
   }
@@ -249,7 +258,7 @@ export default function Sudoku() {
   ];
 
   return (
-    <main className="shell select-none" data-theme={preferences.bills ? "bills" : undefined}>
+    <main className="shell select-none" data-format={activeFormat} data-theme={preferences.bills ? "bills" : undefined}>
       {preferences.bills && <div className="flurries" aria-hidden="true" />}
       <header className="flex items-center justify-between">
         <h1 className="flex items-center gap-3 font-bold tracking-tight">
@@ -269,7 +278,7 @@ export default function Sudoku() {
           ) : (
             <>
               <span className="logo grid grid-cols-3" aria-hidden="true">
-                {digits.map((n) => (
+                {grids.classic.digits.map((n) => (
                   <span key={n} />
                 ))}
               </span>
@@ -312,7 +321,11 @@ export default function Sudoku() {
             aria-haspopup="dialog"
           >
             <ChartNoAxesColumnIncreasing size={22} strokeWidth={3} className="text-blue" />
-            {game?.difficulty ?? "easy"} <ChevronDown size={18} strokeWidth={2.5} />
+            <span>
+              {activeFormat === "mini" && <span className="mini-label">Mini<span> · </span></span>}
+              {game?.difficulty ?? "easy"}
+            </span>
+            <ChevronDown size={18} strokeWidth={2.5} />
           </button>
           <span role="status" className="text-sm tabular-nums">
             <span>Mistakes</span> {game?.mistakeCount ?? 0}/{mistakeLimit}
@@ -387,8 +400,8 @@ export default function Sudoku() {
                       <h2 className="text-xl font-bold">
                         {record ? previous === undefined ? "First personal best!" : "New personal best!" : "Well done!"}
                       </h2>
-                      <p className="text-sm font-medium first-letter:uppercase">
-                        {game.difficulty} puzzle solved
+                      <p className="text-sm font-medium">
+                        {activeFormat === "mini" && "Mini · "}<span className="capitalize">{game.difficulty}</span> puzzle solved
                       </p>
                     </div>
                   </div>
@@ -461,10 +474,12 @@ export default function Sudoku() {
                   {counts && <span className="remaining">{counts[n]}</span>}
                 </button>
               ))}
-              <button className="keypad-erase" onClick={erase} disabled={!game}>
-                <Eraser size={23} />
-                Erase
-              </button>
+              {activeFormat === "classic" && (
+                <button className="keypad-erase" onClick={erase} disabled={!game}>
+                  <Eraser size={23} />
+                  Erase
+                </button>
+              )}
             </div>
           </section>
         )}
@@ -488,24 +503,42 @@ export default function Sudoku() {
         <Dialog key={panel} title={titles[panel]} close={close}>
           {panel === "new" && (
             <>
-              <p>Choose a difficulty.</p>
-              <div className="my-5 grid grid-cols-2 gap-3">
-                {levels.map((d) => (
+              <div role="group" aria-label="Format" className="grid grid-cols-2">
+                {formats.map((option) => (
                   <button
-                    key={d}
-                    onClick={() => setLevel(d)}
-                    aria-pressed={level === d}
-                    className="choice rounded-xl border py-3 font-semibold capitalize"
+                    key={option}
+                    onClick={() => setFormat(option)}
+                    aria-pressed={format === option}
+                    className="choice rounded-xl border py-3 font-semibold capitalize first:rounded-r-none last:rounded-l-none"
                   >
-                    {d}
-                    {preferences.timer && bestTimes[d] !== undefined && (
-                      <span className="mt-1 flex items-center justify-center gap-1 text-sm font-medium normal-case tabular-nums">
-                        <Trophy size={14} aria-hidden="true" /> Best {time(bestTimes[d])}
-                      </span>
-                    )}
+                    {option} {grids[option].size}×{grids[option].size}
                   </button>
                 ))}
               </div>
+              <p className="mt-3 mb-5 text-base">{rules(format)}</p>
+              <fieldset className="mb-5">
+                <legend className="mb-2 font-bold">Difficulty</legend>
+                <div className="grid grid-cols-2 gap-3">
+                  {levels.map((d) => {
+                    const best = bestTimes[bestKey(d, format)];
+                    return (
+                      <button
+                        key={d}
+                        onClick={() => setLevel(d)}
+                        aria-pressed={level === d}
+                        className="choice rounded-xl border py-3 font-semibold capitalize"
+                      >
+                        {d}
+                        {preferences.timer && best !== undefined && (
+                          <span className="mt-1 flex items-center justify-center gap-1 text-sm font-medium normal-case tabular-nums">
+                            <Trophy size={14} aria-hidden="true" /> Best {time(best)}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
               {!!game?.history.length && !finished && (
                 <p className="mb-5">Starting a new game will replace your current puzzle.</p>
               )}
@@ -519,10 +552,7 @@ export default function Sudoku() {
           )}
           {panel === "help" && (
             <div className="space-y-4 leading-relaxed">
-              <p>
-                Fill every row, column and 3 × 3 box with the numbers 1 through 9. Use each number
-                once per row, column and box.
-              </p>
+              <p>{rules(activeFormat)}</p>
               <p>
                 Tap an empty square, then a number. Dark numbers are fixed. You can erase or replace
                 your entries.
@@ -554,12 +584,12 @@ export default function Sudoku() {
               <StatisticsDashboard stats={statistics} current={currentStreak} longest={longestStreak} />
               <p className="my-5 text-sm text-slate-600">
                 {canSave
-                  ? "Enter an answer each day to fill the flame. Even a mistake counts. Game totals include finished games on this device."
+                  ? "Enter an answer each day to fill the flame. Even a mistake counts. Totals include finished Classic and Mini games on this device."
                   : "Changes can’t be saved on this device."}{" "}
                 Average time includes wins only.
               </p>
               <button className="primary" onClick={close}>Done</button>
-              {(longestStreak > 0 || statistics.played > 0 || levels.some((level) => bestTimes[level] !== undefined)) && (
+              {(longestStreak > 0 || statistics.played > 0 || bestKeys.some((key) => bestTimes[key] !== undefined)) && (
                 <button
                   className="mt-2 min-h-11 w-full font-semibold text-red-700"
                   onClick={() => setPanel("reset")}
@@ -572,7 +602,7 @@ export default function Sudoku() {
           {panel === "reset" && (
             <>
               <p className="mb-5">
-                This permanently clears streaks, statistics and personal bests for all difficulties on this device.
+                This permanently clears streaks, statistics and personal bests for both formats on this device.
                 Your current puzzle and settings will stay the same.
               </p>
               <button className="primary" onClick={() => setPanel("statistics")}>

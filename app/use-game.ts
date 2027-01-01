@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { beatsBest, bestKey, clearBests, readBest, type BestTimes } from "../lib/records";
+import { beatsBest, bestKey, bestKeys, clearBests, readBest, type BestTimes } from "../lib/records";
 import {
   createGame,
   emptyStatistics,
@@ -15,7 +15,7 @@ import {
 import { moveSound, soundDefaults, soundPreferences, type Move } from "../lib/feedback";
 import { playSound, silence } from "../lib/sound";
 import { generator } from "../lib/generator";
-import { levels, type Difficulty, type SudokuPuzzle } from "../lib/sudoku";
+import { formats, grids, levels, type PuzzleOptions, type SudokuPuzzle } from "../lib/sudoku";
 import { emptyStreak, getCurrentStreak, localDate, readStreak, recordParticipation, type Streak } from "../lib/streak";
 import { keepScreenAwake } from "../lib/wake-lock";
 
@@ -24,7 +24,7 @@ const saveKey = "sudoku.v1";
 function loadBests() {
   const times: BestTimes = {};
   try {
-    for (const level of levels) times[level] = readBest(localStorage.getItem(bestKey(level)));
+    for (const key of bestKeys) times[key] = readBest(localStorage.getItem(key));
   } catch {
     // The game can still run in memory when storage is blocked.
   }
@@ -54,12 +54,19 @@ function restore(): Save | null {
   try {
     const data: Save = JSON.parse(localStorage.getItem(saveKey) || "null");
     const { game, seconds } = data;
+    // Saves from before Mini were always Classic.
+    game.format ??= "classic";
+    if (!formats.includes(game.format)) return null;
+    const length = grids[game.format].size ** 2;
+    const validIndex = (i: number) => Number.isInteger(i) && i >= 0 && i < length;
     if (
       !levels.includes(game.difficulty) ||
       !Number.isSafeInteger(seconds) || seconds < 0 ||
-      ![game.cells, game.puzzle, game.solution, game.notes].every((a) => a.length === 81) ||
+      !validIndex(game.selected) ||
+      ![game.cells, game.puzzle, game.solution, game.notes].every((a) => Array.isArray(a) && a.length === length) ||
       !game.notes.every(Array.isArray) ||
-      !Array.isArray(game.history)
+      !Array.isArray(game.history) ||
+      !game.history.every(step => validIndex(step.selected) && step.cells.length === length && step.notes.length === length)
     )
       return null;
     // Older saves may predate either limit.
@@ -87,23 +94,23 @@ export function useGame(paused: boolean) {
   const lost = !!game && hasLost(game);
   const finished = lost || (!!game && isComplete(game));
 
-  const wonLevel = finished && !lost && !game?.resultExcluded ? game?.difficulty : undefined;
+  const key = game && bestKey(game.difficulty, game.format);
+  const won = finished && !lost && !game?.resultExcluded;
   // Keep the pre-game times for comparison throughout the win screen.
-  const previous = wonLevel && bests[wonLevel];
-  const record = !!wonLevel && beatsBest(seconds, previous);
-  const bestTimes = record ? { ...bests, [wonLevel]: seconds } : bests;
+  const previous = won && key ? bests[key] : undefined;
+  const record = won && beatsBest(seconds, previous);
+  const bestTimes = record && key ? { ...bests, [key]: seconds } : bests;
 
   useEffect(() => {
-    if (!wonLevel || !record) return;
+    if (!key || !record) return;
     try {
-      const key = bestKey(wonLevel);
       if (beatsBest(seconds, readBest(localStorage.getItem(key)))) {
         localStorage.setItem(key, String(seconds));
       }
     } catch {
       setCanSave(false);
     }
-  }, [wonLevel, record, seconds]);
+  }, [key, record, seconds]);
 
   const statistics = game ? includeResult(previousGames, game, seconds) : previousGames;
 
@@ -122,10 +129,10 @@ export function useGame(paused: boolean) {
     }
   }
 
-  const load = useCallback(async (source: Difficulty | SudokuPuzzle, previous: Statistics) => {
+  const load = useCallback(async (source: PuzzleOptions | SudokuPuzzle, previous: Statistics) => {
     pendingTotals.current = previous;
     try {
-      const puzzle = typeof source === "string" ? await generator.generate(source) : source;
+      const puzzle = "puzzle" in source ? source : await generator.generate(source.difficulty, source.format);
       const next = createGame(puzzle);
       setBests(loadBests());
       elapsed.current = 0;
@@ -151,7 +158,7 @@ export function useGame(paused: boolean) {
       setGame(saved.game);
       setPreferences({ ...defaults, ...saved.preferences, ...soundPreferences(saved.preferences) });
     } else {
-      void load("easy", emptyStatistics);
+      void load({ difficulty: "easy", format: "classic" }, emptyStatistics);
     }
     if (location.hash === "#bills") {
       setPreferences((current) => ({ ...current, bills: true }));
@@ -192,14 +199,14 @@ export function useGame(paused: boolean) {
       setStreak(current => recordParticipation(current, day));
     }
     if (!finished) {
-      const cue = moveSound(game, next, action, seconds, bests[game.difficulty]);
+      const cue = moveSound(game, next, action, seconds, bests[bestKey(game.difficulty, game.format)]);
       if (action !== "select") setGroup(cue === "group" ? next : undefined);
       if (cue === "win" || cue === "record") setVictory(cue);
       void playSound(cue, preferences);
     }
   }
 
-  function start(source: Difficulty | SudokuPuzzle) {
+  function start(source: PuzzleOptions | SudokuPuzzle) {
     return load(source, statistics);
   }
 

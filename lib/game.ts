@@ -1,4 +1,4 @@
-import type { SudokuPuzzle } from './sudoku';
+import { grids, type Format, type SudokuPuzzle } from './sudoku.ts';
 
 export const mistakeLimit = 3;
 export const hintLimit = 3;
@@ -16,28 +16,28 @@ export interface Game extends SudokuPuzzle, Position {
   history: (Position & { selected: number })[];
 }
 
-export function createGame({ puzzle, solution, difficulty }: SudokuPuzzle): Game {
-  // Start on an open cell in the center box if possible.
+export function createGame({ puzzle, solution, difficulty, format = "classic" }: SudokuPuzzle): Game {
+  const { size } = grids[format];
+  const center = (size - 1) / 2;
   const open = puzzle.flatMap((digit, i) => (digit ? [] : [i]));
   const distance = (i: number) =>
-    Math.abs((i % 9) - 4) + Math.abs(Math.floor(i / 9) - 4);
+    Math.abs((i % size) - center) + Math.abs(Math.floor(i / size) - center);
   return {
+    format,
     puzzle,
     solution,
     difficulty,
     mistakeCount: 0,
     hintsLeft: hintLimit,
     cells: puzzle,
-    notes: Array.from({ length: 81 }, () => []),
+    notes: Array.from({ length: puzzle.length }, () => []),
     selected: open.sort((a, b) => distance(a) - distance(b))[0],
     history: []
   };
 }
 
-export function related(a: number, b: number) {
-  const row = (i: number) => Math.floor(i / 9);
-  const box = (i: number) => Math.floor(i / 27) * 3 + Math.floor((i % 9) / 3);
-  return row(a) === row(b) || a % 9 === b % 9 || box(a) === box(b);
+export function related(a: number, b: number, format: Format = "classic") {
+  return grids[format].groups[a].some(group => group.includes(b));
 }
 
 export function hasLost(game: Game) {
@@ -48,8 +48,8 @@ export function isComplete(game: Game) {
   return game.cells.every((n, i) => n === game.solution[i]);
 }
 
-export function remainingCounts({ cells, solution }: Game): number[] {
-  const counts = Array(10).fill(0);
+export function remainingCounts({ cells, solution, format }: Game): number[] {
+  const counts = Array(grids[format].size + 1).fill(0);
   solution.forEach((digit, i) => {
     if (cells[i] !== digit) counts[digit]++;
   });
@@ -58,6 +58,7 @@ export function remainingCounts({ cells, solution }: Game): number[] {
 
 export function enter(game: Game, digit: number, pencil = false): Game {
   const { cells, notes, selected, history, puzzle, solution } = game;
+  if (!Number.isInteger(digit) || digit < 0 || digit > grids[game.format].size) return game;
   if (puzzle[selected] || hasLost(game) || isComplete(game)) return game;
   const mark = pencil && digit !== 0;
   if (mark && cells[selected]) return game;
@@ -76,7 +77,7 @@ export function enter(game: Game, digit: number, pencil = false): Game {
     nextNotes[selected] = [];
     if (digit === solution[selected]) {
       notes.forEach((marks, i) => {
-        if (i !== selected && related(i, selected) && marks.includes(digit)) {
+        if (i !== selected && related(i, selected, game.format) && marks.includes(digit)) {
           nextNotes[i] = marks.filter(n => n !== digit);
         }
       });
